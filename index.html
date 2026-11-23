@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NS+</title>
+<meta name="theme-color" content="#1f3a5f">
+<meta name="description" content="NS+ แอปรวมระบบงานของ NS Plus Engineering">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NS+">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy: #1f3a5f; --ink: #1a202c; --ink-2: #323c4d; --ink-3: #5f6b7f; --bg: #f3f5f9; --line: #e3e8ef; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
+  header { background: var(--navy); color: #fff; padding: calc(18px + env(safe-area-inset-top)) 20px 56px; }
+  .brand { display: flex; align-items: center; gap: 12px; max-width: 640px; margin: 0 auto; }
+  .brand img { width: 44px; height: 44px; border-radius: 12px; background: #fff; padding: 4px; }
+  .brand b { font-size: 22px; letter-spacing: .5px; }
+  .brand small { display: block; font-size: 13px; opacity: .8; font-weight: 400; }
+  main { max-width: 640px; margin: -36px auto 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
+  .hello { background: #fff; border-radius: 16px; padding: 16px 18px; box-shadow: 0 2px 10px rgba(31,58,95,.08); font-size: 15px; color: var(--ink-2); margin-bottom: 18px; }
+  .hello b { color: var(--ink); font-size: 17px; display: block; margin-bottom: 2px; }
+  h2 { font-size: 14px; font-weight: 600; color: var(--ink-3); margin: 6px 4px 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  a.tile { display: flex; flex-direction: column; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; color: inherit; text-decoration: none; min-height: 132px; transition: transform .12s, box-shadow .12s; }
+  a.tile:active { transform: scale(.97); }
+  a.tile:hover { box-shadow: 0 4px 16px rgba(31,58,95,.12); }
+  .ic { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+  .ic svg { width: 26px; height: 26px; }
+  .tile b { font-size: 17px; }
+  .tile span { font-size: 13px; color: var(--ink-3); line-height: 1.4; }
+  footer { text-align: center; font-size: 12px; color: var(--ink-3); margin-top: 28px; }
+  #inst { display: none; margin-top: 18px; background: #fff; border: 1px dashed #b8c2d1; border-radius: 14px; padding: 12px 14px; font-size: 14px; color: var(--ink-2); }
+  #inst button { margin-top: 8px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; padding: 9px 16px; font: inherit; }
+  #off { display: none; background: #fdecec; color: #9b2c2c; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="logo.png" alt=""><div><b>NS+</b><small>NS Plus Engineering</small></div></div>
+</header>
+<main>
+  <div class="hello"><b id="greet">สวัสดี</b>เลือกระบบที่ต้องการใช้งาน</div>
+  <div id="off">ไม่มีอินเทอร์เน็ต — ระบบต่าง ๆ ต้องใช้อินเทอร์เน็ต</div>
+  <h2>ระบบงาน</h2>
+  <div class="grid" id="tiles"></div>
+  <div id="inst"></div>
+  <footer>NS+ · ระบบภายในบริษัท</footer>
+</main>
+<script>
+  /* ===== รายการระบบ: เพิ่มระบบใหม่ที่นี่ แล้วเปลี่ยน show เป็น true ===== */
+  var APPS = [
+    { show: true, name: 'งาน HR', desc: 'ลา · OT · เบี้ยเลี้ยง · เวลาเข้างาน', color: '#5b45b8', bg: '#efeafd', icon: 'leave',
+      url: 'https://script.google.com/macros/s/AKfycbyK_lOq48ZZUX7QBWgOQNlgbDAMGaaWOEqsjR6nAHqK6D8n3hP4eCnDs496rKUp03riTQ/exec' },
+    { show: false, name: 'เช็กอินหน้างาน', desc: 'เช็กอินหน้างาน · อัปเดตงาน · ส่งรายงาน', color: '#0f7a6c', bg: '#e3f4f0', icon: 'pin', url: '' },
+    { show: false, name: 'เบิกเงิน', desc: 'บันทึกและติดตามการเบิกเงิน', color: '#a5651a', bg: '#fdf1df', icon: 'cash', url: '' },
+    { show: false, name: 'คะแนนงาน', desc: 'ScoreCard และผลงานของฉัน', color: '#2c5282', bg: '#e6eef9', icon: 'chart', url: '' }
+  ];
+  var ICONS = {
+    leave: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+    pin: '<path d="M12 21s-6-5.6-6-11a6 6 0 1 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
+    cash: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 9.5v5M17 9.5v5"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
+  };
+  var box = document.getElementById('tiles');
+  APPS.filter(function (a) { return a.show && a.url; }).forEach(function (a) {
+    var el = document.createElement('a');
+    el.className = 'tile'; el.href = a.url;   // เปิดระบบในหน้าเดียวกัน (ไม่เปิดแท็บใหม่)
+    el.innerHTML = '<div class="ic" style="background:' + a.bg + ';color:' + a.color + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[a.icon] + '</svg></div><b>' + a.name + '</b><span>' + a.desc + '</span>';
+    box.appendChild(el);
+  });
+  var h = new Date().getHours();
+  document.getElementById('greet').textContent = h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
+  function net() { document.getElementById('off').style.display = navigator.onLine ? 'none' : 'block'; }
+  window.addEventListener('online', net); window.addEventListener('offline', net); net();
+
+  // ปุ่มติดตั้งแอป (Android/Chrome) + คำแนะนำสำหรับ iPhone
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  var inst = document.getElementById('inst'), deferred = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+    inst.innerHTML = 'ติดตั้ง NS+ ไว้บนหน้าจอมือถือ เปิดได้เหมือนแอป<br><button id="ib">ติดตั้งแอป</button>';
+    inst.style.display = 'block';
+    document.getElementById('ib').onclick = function () { deferred.prompt(); deferred.userChoice.then(function () { inst.style.display = 'none'; }); };
+  });
+  if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
+    inst.innerHTML = 'ติดตั้งบน iPhone: แตะปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรขึ้น) แล้วเลือก <b>“เพิ่มไปยังหน้าจอโฮม”</b>';
+    inst.style.display = 'block';
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
