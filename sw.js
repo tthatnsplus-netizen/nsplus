@@ -1,7 +1,7 @@
 // เก็บเฉพาะหน้าครอบ (โลโก้/ไอคอน) ไว้ในเครื่อง เพื่อให้เปิดแอปเร็วและติดตั้งเป็นแอปได้
 // ข้อมูลระบบจริงโหลดจาก Google ทุกครั้ง ไม่ถูกเก็บที่นี่
-const CACHE = 'nsplus-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'logo.png', 'favicon.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'nsplus-v2';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'logo.png', 'app-people.png', 'favicon.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

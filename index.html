@@ -33,6 +33,7 @@
   a.tile:hover { box-shadow: 0 4px 16px rgba(31,58,95,.12); }
   .ic { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
   .ic svg { width: 26px; height: 26px; }
+  .ic img { width: 34px; height: 34px; object-fit: contain; }
   .tile b { font-size: 17px; }
   .tile span { font-size: 13px; color: var(--ink-3); line-height: 1.4; }
   footer { text-align: center; font-size: 12px; color: var(--ink-3); margin-top: 28px; }
@@ -56,7 +57,7 @@
 <script>
   /* ===== รายการระบบ: เพิ่มระบบใหม่ที่นี่ แล้วเปลี่ยน show เป็น true ===== */
   var APPS = [
-    { show: true, name: 'งาน HR', desc: 'ลา · OT · เบี้ยเลี้ยง · เวลาเข้างาน', color: '#5b45b8', bg: '#efeafd', icon: 'leave',
+    { show: true, name: 'NS+ People', desc: 'ลา · OT · เบี้ยเลี้ยง · เวลาเข้างาน', color: '#2a6fc0', bg: '#e6f0fb', img: 'app-people.png', icon: 'leave',
       url: 'https://script.google.com/macros/s/AKfycbyK_lOq48ZZUX7QBWgOQNlgbDAMGaaWOEqsjR6nAHqK6D8n3hP4eCnDs496rKUp03riTQ/exec' },
     { show: false, name: 'เช็กอินหน้างาน', desc: 'เช็กอินหน้างาน · อัปเดตงาน · ส่งรายงาน', color: '#0f7a6c', bg: '#e3f4f0', icon: 'pin', url: '' },
     { show: false, name: 'เบิกเงิน', desc: 'บันทึกและติดตามการเบิกเงิน', color: '#a5651a', bg: '#fdf1df', icon: 'cash', url: '' },
@@ -72,7 +73,7 @@
   APPS.filter(function (a) { return a.show && a.url; }).forEach(function (a) {
     var el = document.createElement('a');
     el.className = 'tile'; el.href = a.url;   // เปิดระบบในหน้าเดียวกัน (ไม่เปิดแท็บใหม่)
-    el.innerHTML = '<div class="ic" style="background:' + a.bg + ';color:' + a.color + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[a.icon] + '</svg></div><b>' + a.name + '</b><span>' + a.desc + '</span>';
+    el.innerHTML = '<div class="ic" style="background:' + a.bg + ';color:' + a.color + '">' + (a.img ? '<img src="' + a.img + '" alt="">' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[a.icon] + '</svg>') + '</div><b>' + a.name + '</b><span>' + a.desc + '</span>';
     box.appendChild(el);
   });
   var h = new Date().getHours();
