@@ -125,6 +125,7 @@
     var t = {
       off: ['🔔', 'รับแจ้งเตือนเมื่อเพื่อนร่วมงานลา', 'เด้งเตือนบนมือถือเมื่อหลังบ้านอนุมัติการลา เพื่อใช้วางแผนงาน', '<button id="pb">เปิดแจ้งเตือน</button>'],
       ios: ['📲', 'รับแจ้งเตือนเมื่อเพื่อนร่วมงานลา', 'บน iPhone ต้องติดตั้ง NS+ ไว้ที่หน้าจอโฮมก่อน (ดูวิธีด้านล่าง) แล้วเปิด NS+ จากไอคอน จึงจะเปิดแจ้งเตือนได้', ''],
+      check: ['⏳', 'กำลังตรวจสถานะแจ้งเตือน…', 'สักครู่', ''],
       on: ['✅', 'เปิดแจ้งเตือนการลาแล้ว', 'เครื่องนี้จะได้รับแจ้งเตือนเมื่อมีการอนุมัติลา (ช่วง 20:00–07:30 จะรวมส่งตอนเช้า)', '<button class="ghost" id="pb">ลงทะเบียนเครื่องนี้ใหม่</button>'],
       denied: ['🔕', 'การแจ้งเตือนถูกปิดอยู่', 'เปิดได้ที่ การตั้งค่า › การแจ้งเตือน › NS+ (หรือการตั้งค่าเว็บไซต์ของเบราว์เซอร์) แล้วกลับมากดอีกครั้ง', '<button id="pb">ลองอีกครั้ง</button>'],
       na: ['ℹ️', 'เครื่องนี้ยังไม่รองรับแจ้งเตือน', 'ลองเปิด NS+ ด้วย Chrome (Android) หรือ Safari บน iOS 16.4 ขึ้นไป', '']
@@ -134,21 +135,36 @@
     pbox.style.display = 'block';
     var b = document.getElementById('pb'); if (b) b.onclick = enablePush;
   }
+  function devId() {   // รหัสเครื่อง ใช้ปิดการลงทะเบียนเก่าของเครื่องเดียวกัน
+    var d = lsGet('nsp_dev'); if (!/^[a-f0-9]{32}$/.test(d || '')) { d = hex32(); lsSet('nsp_dev', d); }
+    return d;
+  }
+  function getTok() {
+    return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; })
+      .then(function (reg) { return firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg }); });
+  }
+  /** ถามเซิร์ฟเวอร์ว่าเครื่องนี้ลงทะเบียนอยู่จริงไหม (null = ถามไม่ได้) */
+  function askStatus(token) {
+    return fetch(PEOPLE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ nsplusPushStatus: { token: token } }) })
+      .then(function (r) { return r.json(); }).catch(function () { return null; });
+  }
+  var busy = false;
   function hex32() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   function enablePush() {
+    if (busy) return;   // กันกดรัว
+    busy = true;
     var b = document.getElementById('pb'); if (b) { b.disabled = true; b.textContent = 'กำลังเปิด…'; }
     Notification.requestPermission().then(function (perm) {
       if (perm !== 'granted') { pushCard(perm === 'denied' ? 'denied' : 'off'); throw null; }
-      return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; });
-    }).then(function (reg) {
-      return firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg });
+      return getTok();
     }).then(function (token) {
       if (!token) throw new Error('no token');
-      var code = hex32();
+      var code = hex32(), old = lsGet('nsp_push');
       return fetch(PEOPLE_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ nsplusPush: { token: token, code: code, ua: navigator.userAgent } }) })
+        body: JSON.stringify({ nsplusPush: { token: token, code: code, ua: navigator.userAgent, dev: devId(), old: old && old !== token ? old : '' } }) })
         .then(function () { lsSet('nsp_push', token); location.href = PEOPLE_URL + '?pair=' + code; });
     }).catch(function (e) {
+      busy = false;
       if (e === null) return;
       pushCard('off', 'เปิดไม่สำเร็จ ลองใหม่อีกครั้ง' + (e && e.message ? ' (' + e.message + ')' : ''));
     });
@@ -161,13 +177,17 @@
     Promise.resolve(firebase.messaging.isSupported()).then(function (ok) {   // compat คืนค่า true/false หรือ Promise แล้วแต่รุ่น
       if (!ok) return pushCard('na');
       if (Notification.permission === 'denied') return pushCard('denied');
-      var saved = lsGet('nsp_push');
-      if (Notification.permission !== 'granted' || !saved) return pushCard('off');
-      pushCard('on');
-      // token อาจเปลี่ยนเอง ถ้าเปลี่ยนต้องลงทะเบียนใหม่
-      navigator.serviceWorker.ready.then(function (reg) {
-        return firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg });
-      }).then(function (t) { if (t && t !== saved) pushCard('off', 'เครื่องนี้ต้องลงทะเบียนใหม่ กดปุ่มด้านล่างอีกครั้ง'); }).catch(function () {});
+      if (Notification.permission !== 'granted' || !lsGet('nsp_push')) return pushCard('off');
+      // ตรวจกับเซิร์ฟเวอร์ก่อนบอกว่า "เปิดแล้ว" (กันกรณีกดเปิดแต่ยังไม่ได้ล็อกอินยืนยัน หรือ token เปลี่ยนเอง)
+      pushCard('check');
+      getTok().then(function (t) {
+        if (!t) return pushCard('off');
+        return askStatus(t).then(function (st) {
+          if (st === null) return pushCard('on');   // ถามไม่ได้ (เน็ต) แสดงตามที่เคยลงทะเบียน
+          if (st.on) return pushCard('on', 'เครื่องนี้ลงทะเบียนในชื่อ ' + String(st.name || '').replace(/[<>&"]/g, '') + ' · จะได้รับแจ้งเตือนเมื่อมีการอนุมัติหรือยกเลิกลา (ช่วง 20:00–07:30 รวมส่งตอนเช้า)');
+          pushCard('off', 'เครื่องนี้ยังไม่ได้ลงทะเบียนให้เสร็จ (ต้องล็อกอินยืนยันใน NS+ People) กดปุ่มด้านล่างอีกครั้ง');
+        });
+      }).catch(function () { pushCard('on'); });
       // แจ้งเตือนที่มาตอนเปิดแอปอยู่ (ไม่เด้งเอง) แสดงผ่าน service worker
       firebase.messaging().onMessage(function (p) {
         var n = (p && p.notification) || {};
