@@ -10,6 +10,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NS+">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+  // กดแจ้งเตือนแล้วเปิดตรงไปที่ NS+ People
+  if (/[?&]open=people\b/.test(location.search)) location.replace('https://script.google.com/macros/s/AKfycbyK_lOq48ZZUX7QBWgOQNlgbDAMGaaWOEqsjR6nAHqK6D8n3hP4eCnDs496rKUp03riTQ/exec');
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -39,6 +43,15 @@
   footer { text-align: center; font-size: 12px; color: var(--ink-3); margin-top: 28px; }
   #inst { display: none; margin-top: 18px; background: #fff; border: 1px dashed #b8c2d1; border-radius: 14px; padding: 12px 14px; font-size: 14px; color: var(--ink-2); }
   #inst button { margin-top: 8px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; padding: 9px 16px; font: inherit; }
+  #push { display: none; margin-top: 18px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; font-size: 14px; color: var(--ink-2); }
+  #push .row { display: flex; align-items: center; gap: 12px; }
+  #push .bell { width: 40px; height: 40px; flex: none; border-radius: 12px; background: #fdf3e1; color: #b7791f; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  #push.on .bell { background: #e3f4ea; color: #2f855a; }
+  #push b { display: block; color: var(--ink); font-size: 15px; }
+  #push small { color: var(--ink-3); font-size: 13px; line-height: 1.45; display: block; }
+  #push button { margin-top: 10px; border: 0; border-radius: 999px; background: var(--navy); color: #fff; padding: 9px 18px; font: inherit; font-weight: 600; }
+  #push button.ghost { background: transparent; color: #2c5282; padding: 6px 0 0; font-weight: 500; }
+  #push button:disabled { opacity: .6; }
   #off { display: none; background: #fdecec; color: #9b2c2c; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
 </style>
 </head>
@@ -51,6 +64,7 @@
   <div id="off">ไม่มีอินเทอร์เน็ต — ระบบต่าง ๆ ต้องใช้อินเทอร์เน็ต</div>
   <h2>ระบบงาน</h2>
   <div class="grid" id="tiles"></div>
+  <div id="push"></div>
   <div id="inst"></div>
   <footer>NS+ · ระบบภายในบริษัท</footer>
 </main>
@@ -95,6 +109,72 @@
     inst.style.display = 'block';
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+<script>
+  /* ===== แจ้งเตือนการลา (push) ===== */
+  var PEOPLE_URL = APPS[0].url;
+  var FB = { apiKey: 'AIzaSyD_oyT6HXlsgsM6dqcKQsWWsuWCNhWy-H8', authDomain: 'nsplus-push.firebaseapp.com', projectId: 'nsplus-push',
+    storageBucket: 'nsplus-push.firebasestorage.app', messagingSenderId: '480939938326', appId: '1:480939938326:web:c5c947a4b97a1989349b37' };
+  var VAPID = 'BOwXySEKNolekh54RqGqZ7RzVkSvYLRlLoVAYZWMWmOIwDdky2by-e0TnPgRkLUrawx2pW73n9yKkl3h-gkbxBY';
+  var pbox = document.getElementById('push'), isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function pushCard(state, msg) {
+    var t = {
+      off: ['🔔', 'รับแจ้งเตือนเมื่อเพื่อนร่วมงานลา', 'เด้งเตือนบนมือถือเมื่อหลังบ้านอนุมัติการลา เพื่อใช้วางแผนงาน', '<button id="pb">เปิดแจ้งเตือน</button>'],
+      ios: ['📲', 'รับแจ้งเตือนเมื่อเพื่อนร่วมงานลา', 'บน iPhone ต้องติดตั้ง NS+ ไว้ที่หน้าจอโฮมก่อน (ดูวิธีด้านล่าง) แล้วเปิด NS+ จากไอคอน จึงจะเปิดแจ้งเตือนได้', ''],
+      on: ['✅', 'เปิดแจ้งเตือนการลาแล้ว', 'เครื่องนี้จะได้รับแจ้งเตือนเมื่อมีการอนุมัติลา (ช่วง 20:00–07:30 จะรวมส่งตอนเช้า)', '<button class="ghost" id="pb">ลงทะเบียนเครื่องนี้ใหม่</button>'],
+      denied: ['🔕', 'การแจ้งเตือนถูกปิดอยู่', 'เปิดได้ที่ การตั้งค่า › การแจ้งเตือน › NS+ (หรือการตั้งค่าเว็บไซต์ของเบราว์เซอร์) แล้วกลับมากดอีกครั้ง', '<button id="pb">ลองอีกครั้ง</button>'],
+      na: ['ℹ️', 'เครื่องนี้ยังไม่รองรับแจ้งเตือน', 'ลองเปิด NS+ ด้วย Chrome (Android) หรือ Safari บน iOS 16.4 ขึ้นไป', '']
+    }[state];
+    pbox.className = state === 'on' ? 'on' : '';
+    pbox.innerHTML = '<div class="row"><div class="bell">' + t[0] + '</div><div><b>' + t[1] + '</b><small>' + (msg || t[2]) + '</small>' + t[3] + '</div></div>';
+    pbox.style.display = 'block';
+    var b = document.getElementById('pb'); if (b) b.onclick = enablePush;
+  }
+  function hex32() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function enablePush() {
+    var b = document.getElementById('pb'); if (b) { b.disabled = true; b.textContent = 'กำลังเปิด…'; }
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') { pushCard(perm === 'denied' ? 'denied' : 'off'); throw null; }
+      return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; });
+    }).then(function (reg) {
+      return firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg });
+    }).then(function (token) {
+      if (!token) throw new Error('no token');
+      var code = hex32();
+      return fetch(PEOPLE_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ nsplusPush: { token: token, code: code, ua: navigator.userAgent } }) })
+        .then(function () { lsSet('nsp_push', token); location.href = PEOPLE_URL + '?pair=' + code; });
+    }).catch(function (e) {
+      if (e === null) return;
+      pushCard('off', 'เปิดไม่สำเร็จ ลองใหม่อีกครั้ง' + (e && e.message ? ' (' + e.message + ')' : ''));
+    });
+  }
+  (function initPush() {
+    if (!window.firebase || !('serviceWorker' in navigator)) return pushCard('na');
+    if (isIOS && !standalone) return pushCard('ios');
+    if (!('Notification' in window) || !('PushManager' in window)) return pushCard('na');
+    firebase.initializeApp(FB);
+    firebase.messaging.isSupported().then(function (ok) {
+      if (!ok) return pushCard('na');
+      if (Notification.permission === 'denied') return pushCard('denied');
+      var saved = lsGet('nsp_push');
+      if (Notification.permission !== 'granted' || !saved) return pushCard('off');
+      pushCard('on');
+      // token อาจเปลี่ยนเอง ถ้าเปลี่ยนต้องลงทะเบียนใหม่
+      navigator.serviceWorker.ready.then(function (reg) {
+        return firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg });
+      }).then(function (t) { if (t && t !== saved) pushCard('off', 'เครื่องนี้ต้องลงทะเบียนใหม่ กดปุ่มด้านล่างอีกครั้ง'); }).catch(function () {});
+      // แจ้งเตือนที่มาตอนเปิดแอปอยู่ (ไม่เด้งเอง) แสดงผ่าน service worker
+      firebase.messaging().onMessage(function (p) {
+        var n = (p && p.notification) || {};
+        navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(n.title || 'NS+', { body: n.body || '', icon: 'icon-192.png', data: { link: './?open=people' } }); });
+      });
+    }).catch(function () { pushCard('na'); });
+  })();
 </script>
 </body>
 </html>

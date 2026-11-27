@@ -1,6 +1,6 @@
 // เก็บเฉพาะหน้าครอบ (โลโก้/ไอคอน) ไว้ในเครื่อง เพื่อให้เปิดแอปเร็วและติดตั้งเป็นแอปได้
 // ข้อมูลระบบจริงโหลดจาก Google ทุกครั้ง ไม่ถูกเก็บที่นี่
-const CACHE = 'nsplus-v2';
+const CACHE = 'nsplus-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'logo.png', 'app-people.png', 'favicon.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -18,4 +18,18 @@ self.addEventListener('fetch', e => {
     caches.open(CACHE).then(c => c.put(e.request, copy));
     return r;
   }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
+});
+
+// ===== แจ้งเตือนการลา (Firebase Cloud Messaging) =====
+// แจ้งเตือนที่มาตอนปิดแอป SDK แสดงให้เอง และกดแล้วเปิดลิงก์ ./?open=people
+importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
+firebase.initializeApp({ apiKey: 'AIzaSyD_oyT6HXlsgsM6dqcKQsWWsuWCNhWy-H8', authDomain: 'nsplus-push.firebaseapp.com', projectId: 'nsplus-push',
+  storageBucket: 'nsplus-push.firebasestorage.app', messagingSenderId: '480939938326', appId: '1:480939938326:web:c5c947a4b97a1989349b37' });
+firebase.messaging();
+// แจ้งเตือนที่แอปสร้างเอง (ตอนเปิดแอปอยู่) กดแล้วเปิด NS+ People
+self.addEventListener('notificationclick', e => {
+  const link = e.notification.data && e.notification.data.link;
+  if (!link || (e.notification.data && e.notification.data.FCM_MSG)) return;
+  e.notification.close();
+  e.waitUntil(self.clients.openWindow(link));
 });
