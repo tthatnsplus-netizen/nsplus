@@ -52,6 +52,20 @@
   #push button { margin-top: 10px; border: 0; border-radius: 999px; background: var(--navy); color: #fff; padding: 9px 18px; font: inherit; font-weight: 600; }
   #push button.ghost { background: transparent; color: #2c5282; padding: 6px 0 0; font-weight: 500; }
   #push button:disabled { opacity: .6; }
+  #detail { display: none; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(31,58,95,.08); }
+  #detail .dh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #detail .dh b { font-size: 16px; color: var(--ink); }
+  #detail .dh button { border: 0; background: #eef1f5; color: var(--ink-2); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; }
+  #detail .sent { font-size: 12px; color: var(--ink-3); margin: 2px 0 10px; }
+  #detail .it { border-top: 1px solid var(--line); padding: 10px 0; }
+  #detail .it:first-of-type { border-top: 0; }
+  #detail .nm { font-weight: 600; color: var(--ink); font-size: 15px; }
+  #detail .nm small { font-weight: 400; color: var(--ink-3); font-size: 13px; }
+  #detail .ln { font-size: 14px; color: var(--ink-2); margin-top: 2px; }
+  #detail .chip { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 600; margin-left: 6px; vertical-align: 1px; }
+  #detail .ok { background: #e3f4ea; color: #2f855a; } #detail .no { background: #fdecec; color: #c53030; }
+  #detail .msg { font-size: 14px; color: var(--ink-3); }
+  #detail a.go { display: inline-block; margin-top: 10px; color: #2c5282; font-size: 14px; text-decoration: none; }
   #off { display: none; background: #fdecec; color: #9b2c2c; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
 </style>
 </head>
@@ -61,6 +75,7 @@
 </header>
 <main>
   <div class="hello"><b id="greet">สวัสดี</b>เลือกระบบที่ต้องการใช้งาน</div>
+  <div id="detail"></div>
   <div id="off">ไม่มีอินเทอร์เน็ต — ระบบต่าง ๆ ต้องใช้อินเทอร์เน็ต</div>
   <h2>ระบบงาน</h2>
   <div class="grid" id="tiles"></div>
@@ -149,6 +164,39 @@
       .then(function (r) { return r.json(); }).catch(function () { return null; });
   }
   var busy = false;
+  /* ===== รายละเอียดแจ้งเตือน (กดแจ้งเตือนแล้วเปิด ?n=รหัส) ===== */
+  var NID = (location.search.match(/[?&]n=([a-f0-9]{12})\b/) || [])[1] || '';
+  var dbox = document.getElementById('detail');
+  function escH(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function showDetail(html) {
+    dbox.innerHTML = '<div class="dh"><b>รายละเอียดแจ้งเตือน</b><button id="dx">ปิด</button></div>' + html;
+    dbox.style.display = 'block';
+    document.getElementById('dx').onclick = function () { dbox.style.display = 'none'; try { history.replaceState(null, '', location.pathname); } catch (e) {} };
+  }
+  function loadDetail() {
+    if (!NID) return;
+    showDetail('<div class="msg">กำลังโหลด…</div>');
+    if (!('Notification' in window) || Notification.permission !== 'granted' || !lsGet('nsp_push')) {
+      return showDetail('<div class="msg">เปิดดูรายละเอียดได้เฉพาะเครื่องที่เปิดแจ้งเตือนไว้</div>');
+    }
+    getTok().then(function (t) {
+      return fetch(PEOPLE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ nsplusPushDetail: { token: t, id: NID } }) }).then(function (r) { return r.json(); });
+    }).then(function (d) {
+      if (!d || !d.ok) {
+        var why = d && d.err === 'gone' ? 'แจ้งเตือนนี้เก่าเกินไป ระบบลบรายละเอียดแล้ว' : d && d.err === 'device' ? 'เครื่องนี้ยังไม่ได้ลงทะเบียน กดเปิดแจ้งเตือนด้านล่างก่อน' : 'ดูรายละเอียดไม่ได้ ลองใหม่อีกครั้ง';
+        return showDetail('<div class="msg">' + why + '</div>');
+      }
+      var html = '<div class="sent">' + escH(d.title) + (d.sent ? ' · ส่งเมื่อ ' + escH(d.sent) : '') + '</div>';
+      (d.items || []).forEach(function (x) {
+        html += '<div class="it"><div class="nm">' + escH(x.name) + (x.full && x.full !== x.name ? ' <small>' + escH(x.full) + '</small>' : '') +
+          '<span class="chip ' + (x.status === 'ยกเลิก' ? 'no' : 'ok') + '">' + escH(x.status) + '</span></div>' +
+          '<div class="ln">' + escH(x.kind) + (x.amt ? ' · ' + escH(x.amt) : '') + '</div>' +
+          '<div class="ln">📅 ' + escH(x.when) + '</div>' + (x.dept ? '<div class="ln" style="color:var(--ink-3)">' + escH(x.dept) + '</div>' : '') + '</div>';
+      });
+      html += '<a class="go" href="' + PEOPLE_URL + '">เปิด NS+ People ›</a>';
+      showDetail(html);
+    }).catch(function () { showDetail('<div class="msg">ดูรายละเอียดไม่ได้ (ไม่มีอินเทอร์เน็ต?) ลองใหม่อีกครั้ง</div>'); });
+  }
   function hex32() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   function enablePush() {
     if (busy) return;   // กันกดรัว
@@ -174,6 +222,7 @@
     if (isIOS && !standalone) return pushCard('ios');
     if (!('Notification' in window) || !('PushManager' in window)) return pushCard('na');
     firebase.initializeApp(FB);
+    if (NID) loadDetail();
     Promise.resolve(firebase.messaging.isSupported()).then(function (ok) {   // compat คืนค่า true/false หรือ Promise แล้วแต่รุ่น
       if (!ok) return pushCard('na');
       if (Notification.permission === 'denied') return pushCard('denied');
@@ -190,8 +239,8 @@
       }).catch(function () { pushCard('on'); });
       // แจ้งเตือนที่มาตอนเปิดแอปอยู่ (ไม่เด้งเอง) แสดงผ่าน service worker
       firebase.messaging().onMessage(function (p) {
-        var n = (p && p.notification) || {};
-        navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(n.title || 'NS+', { body: n.body || '', icon: 'icon-192.png', data: { link: './?open=people' } }); });
+        var n = (p && p.notification) || {}, link = (p && p.fcmOptions && p.fcmOptions.link) || './?open=people';
+        navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(n.title || 'NS+', { body: n.body || '', icon: 'icon-192.png', data: { link: link } }); });
       });
     }).catch(function () { pushCard('na'); });
   })();
