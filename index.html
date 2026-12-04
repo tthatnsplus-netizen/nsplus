@@ -65,6 +65,19 @@
   #detail .chip { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 600; margin-left: 6px; vertical-align: 1px; }
   #detail .ok { background: #e3f4ea; color: #2f855a; } #detail .no { background: #fdecec; color: #c53030; }
   #detail .msg { font-size: 14px; color: var(--ink-3); }
+  #today { display: none; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 18px; }
+  #today .th { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  #today .th b { font-size: 16px; color: var(--ink); }
+  #today .th small { font-size: 12px; color: var(--ink-3); }
+  #today .day { margin-top: 10px; }
+  #today .dl { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 4px; }
+  #today .dl span { font-weight: 400; color: var(--ink-3); }
+  #today .it { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+  #today .day .it:first-of-type { border-top: 0; }
+  #today .av { width: 32px; height: 32px; flex: none; border-radius: 50%; background: #efeafd; color: #6b4fd8; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+  #today .nm { font-weight: 600; color: var(--ink); font-size: 15px; }
+  #today .ln { font-size: 13px; color: var(--ink-3); }
+  #today .none { font-size: 14px; color: var(--ink-3); padding: 4px 0; }
   #detail a.go { display: inline-block; margin-top: 10px; color: #2c5282; font-size: 14px; text-decoration: none; }
   #off { display: none; background: #fdecec; color: #9b2c2c; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
 </style>
@@ -76,6 +89,7 @@
 <main>
   <div class="hello"><b id="greet">สวัสดี</b>เลือกระบบที่ต้องการใช้งาน</div>
   <div id="detail"></div>
+  <div id="today"></div>
   <div id="off">ไม่มีอินเทอร์เน็ต — ระบบต่าง ๆ ต้องใช้อินเทอร์เน็ต</div>
   <h2>ระบบงาน</h2>
   <div class="grid" id="tiles"></div>
@@ -197,6 +211,39 @@
       showDetail(html);
     }).catch(function () { showDetail('<div class="msg">ดูรายละเอียดไม่ได้ (ไม่มีอินเทอร์เน็ต?) ลองใหม่อีกครั้ง</div>'); });
   }
+  /* ===== คนลาวันนี้ / พรุ่งนี้ (เฉพาะเครื่องที่ลงทะเบียน) ===== */
+  var tbox = document.getElementById('today'), todayAt = 0;
+  function drawToday(d) {
+    if (!d || !d.ok || !d.days) return;
+    var html = '<div class="th"><b>📅 ใครลาบ้าง</b><small>อัปเดต ' + escH(d.at || '') + ' น.</small></div>';
+    d.days.forEach(function (day) {
+      html += '<div class="day"><div class="dl">' + escH(day.label) + ' <span>· ' + escH(day.date) + '</span></div>';
+      if (!day.items || !day.items.length) html += '<div class="none">ไม่มีคนลา 🎉</div>';
+      (day.items || []).forEach(function (x) {
+        var multi = /–/.test(x.when || '');
+        html += '<div class="it"><div class="av">' + escH(String(x.name || '?').charAt(0)) + '</div><div><div class="nm">' + escH(x.name) + '</div>' +
+          '<div class="ln">' + escH(x.kind) + (x.amt ? ' · ' + escH(x.amt) : '') + (multi ? ' · ' + escH(x.when) : '') + '</div></div></div>';
+      });
+      html += '</div>';
+    });
+    tbox.innerHTML = html; tbox.style.display = 'block';
+  }
+  function loadToday(t) {
+    if (!t) return;
+    todayAt = Date.now();
+    fetch(PEOPLE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ nsplusPushToday: { token: t } }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.ok) { drawToday(d); lsSet('nsp_today', JSON.stringify({ day: new Date().toDateString(), d: d })); }
+        else if (d && d.err === 'device') { tbox.style.display = 'none'; lsSet('nsp_today', ''); }
+      }).catch(function () {});
+  }
+  (function () {   // แสดงข้อมูลล่าสุดที่เก็บไว้ทันที (เฉพาะของวันนี้) ระหว่างรอโหลดใหม่
+    try { var c = JSON.parse(lsGet('nsp_today') || 'null'); if (c && c.day === new Date().toDateString() && lsGet('nsp_push')) drawToday(c.d); } catch (e) {}
+  })();
+  document.addEventListener('visibilitychange', function () {   // กลับมาเปิดแอปเกิน 5 นาที โหลดใหม่
+    if (document.visibilityState === 'visible' && todayAt && Date.now() - todayAt > 5 * 60e3 && window.firebase && firebase.apps.length) getTok().then(loadToday).catch(function () {});
+  });
   function hex32() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   function enablePush() {
     if (busy) return;   // กันกดรัว
@@ -229,10 +276,13 @@
       if (Notification.permission !== 'granted' || !lsGet('nsp_push')) return pushCard('off');
       // ตรวจกับเซิร์ฟเวอร์ก่อนบอกว่า "เปิดแล้ว" (กันกรณีกดเปิดแต่ยังไม่ได้ล็อกอินยืนยัน หรือ token เปลี่ยนเอง)
       pushCard('check');
+      var chk = setTimeout(function () { if (/กำลังตรวจ/.test(pbox.textContent)) pushCard('on'); }, 15000);   // ตรวจไม่เสร็จ (เน็ตช้า/แท็บค้าง) ไม่ค้างหน้านี้
       getTok().then(function (t) {
-        if (!t) return pushCard('off');
+        if (!t) { clearTimeout(chk); return pushCard('off'); }
         return askStatus(t).then(function (st) {
+          clearTimeout(chk);
           if (st === null) return pushCard('on');   // ถามไม่ได้ (เน็ต) แสดงตามที่เคยลงทะเบียน
+          if (st.on) loadToday(t);
           if (st.on) return pushCard('on', 'เครื่องนี้ลงทะเบียนในชื่อ ' + String(st.name || '').replace(/[<>&"]/g, '') + ' · จะได้รับแจ้งเตือนเมื่อมีการอนุมัติหรือยกเลิกลา (ช่วง 20:00–06:00 รวมส่งตอนเช้า)');
           pushCard('off', 'เครื่องนี้ยังไม่ได้ลงทะเบียนให้เสร็จ (ต้องล็อกอินยืนยันใน NS+ People) กดปุ่มด้านล่างอีกครั้ง');
         });
