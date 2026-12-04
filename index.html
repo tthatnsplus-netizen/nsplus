@@ -221,7 +221,7 @@
       if (!day.items || !day.items.length) html += '<div class="none">ไม่มีคนลา 🎉</div>';
       (day.items || []).forEach(function (x) {
         var multi = /–/.test(x.when || '');
-        html += '<div class="it"><div class="av">' + escH(String(x.name || '?').charAt(0)) + '</div><div><div class="nm">' + escH(x.name) + '</div>' +
+        html += '<div class="it"><div class="av">' + escH(String(x.name || '?').replace(/^[เแโใไ]/, '').charAt(0)) + '</div><div><div class="nm">' + escH(x.name) + '</div>' +
           '<div class="ln">' + escH(x.kind) + (x.amt ? ' · ' + escH(x.amt) : '') + (multi ? ' · ' + escH(x.when) : '') + '</div></div></div>';
       });
       html += '</div>';
