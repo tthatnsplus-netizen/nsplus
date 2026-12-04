@@ -78,6 +78,14 @@
   #today .nm { font-weight: 600; color: var(--ink); font-size: 15px; }
   #today .ln { font-size: 13px; color: var(--ink-3); }
   #today .none { font-size: 14px; color: var(--ink-3); padding: 4px 0; }
+  #today { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #today .row2 { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; font-size: 15px; }
+  #today .row2 .lb { flex: none; width: 92px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  #today .row2 .ns { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; color: var(--ink-2); }
+  #today .row2 .ns i { font-style: normal; color: var(--ink-3); font-size: 13px; }
+  #today .row2 .ns.no { color: var(--ink-3); }
+  #today .row2 .cv { flex: none; color: var(--ink-3); font-size: 12px; }
+  #today .more { text-align: center; font-size: 12px; color: var(--ink-3); margin-top: 4px; }
   #detail a.go { display: inline-block; margin-top: 10px; color: #2c5282; font-size: 14px; text-decoration: none; }
   #off { display: none; background: #fdecec; color: #9b2c2c; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
 </style>
@@ -213,21 +221,60 @@
   }
   /* ===== คนลาวันนี้ / พรุ่งนี้ (เฉพาะเครื่องที่ลงทะเบียน) ===== */
   var tbox = document.getElementById('today'), todayAt = 0;
+  var todayData = null, todayOpen = false;
+  function shortTag(x) {   // ตัวย่อช่วงเวลาสำหรับลาไม่เต็มวัน
+    var a = String(x.amt || '');
+    var m = a.match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
+    if (m) return (+m[1]) + (m[2] !== '00' ? ':' + m[2] : '') + '–' + (+m[3]) + (m[4] !== '00' ? ':' + m[4] : '') + ' น.';
+    if (/เช้า/.test(a)) return 'เช้า';
+    if (/บ่าย/.test(a)) return 'บ่าย';
+    return '';
+  }
+  function fitNames(el, names) {   // ชื่อเกินบรรทัด → ตัดแล้วต่อท้าย +N
+    var html = function (k) {
+      return names.slice(0, k).map(function (n) { return escH(n.name) + (n.tag ? ' <i>(' + escH(n.tag) + ')</i>' : ''); }).join(', ') + (k < names.length ? ' <b>+' + (names.length - k) + '</b>' : '');
+    };
+    for (var k = names.length; k >= 1; k--) { el.innerHTML = html(k); if (el.scrollWidth <= el.clientWidth + 1) return; }
+  }
   function drawToday(d) {
     if (!d || !d.ok || !d.days) return;
-    var html = '<div class="th"><b>📅 ใครลาบ้าง</b><small>อัปเดต ' + escH(d.at || '') + ' น.</small></div>';
-    d.days.forEach(function (day) {
-      html += '<div class="day"><div class="dl">' + escH(day.label) + ' <span>· ' + escH(day.date) + '</span></div>';
-      if (!day.items || !day.items.length) html += '<div class="none">ไม่มีคนลา 🎉</div>';
-      (day.items || []).forEach(function (x) {
-        var multi = /–/.test(x.when || '');
-        html += '<div class="it"><div class="av">' + escH(String(x.name || '?').replace(/^[เแโใไ]/, '').charAt(0)) + '</div><div><div class="nm">' + escH(x.name) + '</div>' +
-          '<div class="ln">' + escH(x.kind) + (x.amt ? ' · ' + escH(x.amt) : '') + (multi ? ' · ' + escH(x.when) : '') + '</div></div></div>';
+    todayData = d;
+    var html = '';
+    if (todayOpen) {
+      html = '<div class="th"><b>📅 ใครลาบ้าง</b><small>อัปเดต ' + escH(d.at || '') + ' น.</small></div>';
+      d.days.forEach(function (day) {
+        html += '<div class="day"><div class="dl">' + escH(day.label) + ' <span>· ' + escH(day.date) + '</span></div>';
+        if (!day.items || !day.items.length) html += '<div class="none">ไม่มีคนลา 🎉</div>';
+        (day.items || []).forEach(function (x) {
+          var multi = /–/.test(x.when || '');
+          html += '<div class="it"><div class="av">' + escH(String(x.name || '?').replace(/^[เแโใไ]/, '').charAt(0)) + '</div><div><div class="nm">' + escH(x.name) + '</div>' +
+            '<div class="ln">' + escH(x.kind) + (x.amt ? ' · ' + escH(x.amt) : '') + (multi ? ' · ' + escH(x.when) : '') + '</div></div></div>';
+        });
+        html += '</div>';
       });
-      html += '</div>';
+      html += '<div class="more">แตะเพื่อย่อ ▴</div>';
+      tbox.innerHTML = html; tbox.style.display = 'block';
+      return;
+    }
+    d.days.forEach(function (day, i) {
+      var lb = i === 0 ? '📅 วันนี้' : (day.label === 'พรุ่งนี้' ? 'พรุ่งนี้' : String(day.date || '').replace(/\s*\d{2}$/, ''));
+      html += '<div class="row2"><span class="lb">' + escH(lb) + '</span><span class="ns' + (day.items && day.items.length ? '' : ' no') + '"></span>' + (i === 0 ? '<span class="cv">▾</span>' : '') + '</div>';
     });
     tbox.innerHTML = html; tbox.style.display = 'block';
+    var spans = tbox.querySelectorAll('.ns');
+    d.days.forEach(function (day, i) {
+      var seen = {}, names = [];
+      (day.items || []).forEach(function (x) {
+        var t = shortTag(x);
+        if (seen[x.name] != null) { if (!t) names[seen[x.name]].tag = ''; return; }   // คนเดียวกันหลายรายการ แสดงครั้งเดียว
+        seen[x.name] = names.length; names.push({ name: x.name, tag: t });
+      });
+      if (!names.length) spans[i].textContent = 'ไม่มีคนลา';
+      else fitNames(spans[i], names);
+    });
   }
+  tbox.addEventListener('click', function () { if (!todayData) return; todayOpen = !todayOpen; drawToday(todayData); });
+  window.addEventListener('resize', function () { if (todayData && !todayOpen) drawToday(todayData); });
   function loadToday(t) {
     if (!t) return;
     todayAt = Date.now();
