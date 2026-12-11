@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>
   // กดแจ้งเตือนแล้วเปิดตรงไปที่ NS+ People
-  if (/[?&]open=people\b/.test(location.search)) location.replace('https://script.google.com/macros/s/AKfycbyK_lOq48ZZUX7QBWgOQNlgbDAMGaaWOEqsjR6nAHqK6D8n3hP4eCnDs496rKUp03riTQ/exec');
+  if (/[?&]open=people\b/.test(location.search)) location.replace('people/');
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -109,7 +109,7 @@
   /* ===== รายการระบบ: เพิ่มระบบใหม่ที่นี่ แล้วเปลี่ยน show เป็น true ===== */
   var APPS = [
     { show: true, name: 'NS+ People', desc: 'ลา · OT · เบี้ยเลี้ยง · เวลาเข้างาน', color: '#2a6fc0', bg: '#e6f0fb', img: 'app-people.png', icon: 'leave',
-      url: 'https://script.google.com/macros/s/AKfycbyK_lOq48ZZUX7QBWgOQNlgbDAMGaaWOEqsjR6nAHqK6D8n3hP4eCnDs496rKUp03riTQ/exec' },
+      url: 'people/' },   // หน้าแอปอยู่บน GitHub เดียวกัน (iPhone จำการเข้าระบบได้)
     { show: false, name: 'เช็กอินหน้างาน', desc: 'เช็กอินหน้างาน · อัปเดตงาน · ส่งรายงาน', color: '#0f7a6c', bg: '#e3f4f0', icon: 'pin', url: '' },
     { show: false, name: 'เบิกเงิน', desc: 'บันทึกและติดตามการเบิกเงิน', color: '#a5651a', bg: '#fdf1df', icon: 'cash', url: '' },
     { show: false, name: 'คะแนนงาน', desc: 'ScoreCard และผลงานของฉัน', color: '#2c5282', bg: '#e6eef9', icon: 'chart', url: '' }
@@ -151,7 +151,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script>
   /* ===== แจ้งเตือนการลา (push) ===== */
-  var PEOPLE_URL = APPS[0].url;
+  var PEOPLE_URL = APPS[0].url;   // หน้าแอป
+  var PEOPLE_API = 'https://script.google.com/macros/s/AKfycbyK_lOq48ZZUX7QBWgOQNlgbDAMGaaWOEqsjR6nAHqK6D8n3hP4eCnDs496rKUp03riTQ/exec';   // ส่วนข้อมูล (Apps Script)
   var FB = { apiKey: 'AIzaSyD_oyT6HXlsgsM6dqcKQsWWsuWCNhWy-H8', authDomain: 'nsplus-push.firebaseapp.com', projectId: 'nsplus-push',
     storageBucket: 'nsplus-push.firebasestorage.app', messagingSenderId: '480939938326', appId: '1:480939938326:web:c5c947a4b97a1989349b37' };
   var VAPID = 'BOwXySEKNolekh54RqGqZ7RzVkSvYLRlLoVAYZWMWmOIwDdky2by-e0TnPgRkLUrawx2pW73n9yKkl3h-gkbxBY';
@@ -182,7 +183,7 @@
   }
   /** ถามเซิร์ฟเวอร์ว่าเครื่องนี้ลงทะเบียนอยู่จริงไหม (null = ถามไม่ได้) */
   function askStatus(token) {
-    return fetch(PEOPLE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ nsplusPushStatus: { token: token } }) })
+    return fetch(PEOPLE_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ nsplusPushStatus: { token: token } }) })
       .then(function (r) { return r.json(); }).catch(function () { return null; });
   }
   var busy = false;
@@ -202,7 +203,7 @@
       return showDetail('<div class="msg">เปิดดูรายละเอียดได้เฉพาะเครื่องที่เปิดแจ้งเตือนไว้</div>');
     }
     getTok().then(function (t) {
-      return fetch(PEOPLE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ nsplusPushDetail: { token: t, id: NID } }) }).then(function (r) { return r.json(); });
+      return fetch(PEOPLE_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ nsplusPushDetail: { token: t, id: NID } }) }).then(function (r) { return r.json(); });
     }).then(function (d) {
       if (!d || !d.ok) {
         var why = d && d.err === 'gone' ? 'แจ้งเตือนนี้เก่าเกินไป ระบบลบรายละเอียดแล้ว' : d && d.err === 'device' ? 'เครื่องนี้ยังไม่ได้ลงทะเบียน กดเปิดแจ้งเตือนด้านล่างก่อน' : 'ดูรายละเอียดไม่ได้ ลองใหม่อีกครั้ง';
@@ -278,7 +279,7 @@
   function loadToday(t) {
     if (!t) return;
     todayAt = Date.now();
-    fetch(PEOPLE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ nsplusPushToday: { token: t } }) })
+    fetch(PEOPLE_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ nsplusPushToday: { token: t } }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d.ok) { drawToday(d); lsSet('nsp_today', JSON.stringify({ day: new Date().toDateString(), d: d })); }
@@ -302,7 +303,7 @@
     }).then(function (token) {
       if (!token) throw new Error('no token');
       var code = hex32(), old = lsGet('nsp_push');
-      return fetch(PEOPLE_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
+      return fetch(PEOPLE_API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify({ nsplusPush: { token: token, code: code, ua: navigator.userAgent, dev: devId(), old: old && old !== token ? old : '' } }) })
         .then(function () { lsSet('nsp_push', token); location.href = PEOPLE_URL + '?pair=' + code; });
     }).catch(function (e) {
