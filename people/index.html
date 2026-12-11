@@ -64,7 +64,13 @@ div.f{margin-top:12px}div.f>span{display:block;font-size:13px;color:var(--ink-2)
 .chip.st-file{background:#eef3fb;color:var(--navy)}.chip.st-docsent{background:#e3f6ec;color:#167a46}
 .fview{text-align:center;overflow:auto;max-height:78vh}.fview img{max-width:none;cursor:zoom-out;border-radius:8px}.fview img.fit{max-width:100%;max-height:72vh;cursor:zoom-in}
 .fview iframe{width:100%;height:72vh;border:1px solid var(--line);border-radius:8px}
-.attsum{margin:12px 0;padding:12px 14px;border-left:4px solid var(--line)}.attsum.is-bad{border-left-color:var(--red)}.attsum.is-warn{border-left-color:#e0a100}.attsum.is-ok{border-left-color:#2e9b5f}
+.attsum{margin:12px 0;padding:12px 14px;border-left:4px solid var(--line)}.attsum.is-bad{border-left-color:var(--red)}.attsum.is-warn{border-left-color:#e0a100}.attsum.is-ok{border-left-color:#2e9b5f}.attsum.is-info{border-left-color:var(--navy-2,#2c5282)}
+.attsum-y{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.attsum-v{font-size:13px;white-space:nowrap}.attsum-v b{font-size:16px}
+.balrow{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.balrow::-webkit-scrollbar{display:none}
+.balc{flex:0 0 auto;min-width:118px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;font:inherit;color:inherit}
+.balc .bar{margin-top:4px;height:5px}.balc-t{white-space:nowrap}.balc-n{font-weight:600;font-size:14px;white-space:nowrap}.balc-p{color:var(--amber,#b7791f)}
+@media(min-width:760px){.balrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.balhint{display:none}.attsum-y{max-width:560px}}
 .attsum-h{font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #myatt .section-h{flex-wrap:wrap;gap:8px}#myatt .section-h h3{white-space:nowrap}
 .inp.pin{-webkit-text-security:disc;letter-spacing:14px;text-align:center;font-size:24px}
@@ -89,10 +95,10 @@ div.f{margin-top:12px}div.f>span{display:block;font-size:13px;color:var(--ink-2)
 .av.edit::after{content:"\ea54";font-family:'tabler-icons';position:absolute;right:0;bottom:0;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
 
 /* quick actions */
-.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-.quick button{border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:16px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600;transition:transform .08s}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.quick button{border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:9px 6px;cursor:pointer;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:8px;font-weight:600;font-size:14.5px;transition:transform .08s}
 .quick button:active{transform:scale(.97)}
-.quick i{font-size:26px;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.quick i{font-size:18px;width:30px;height:30px;border-radius:9px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
 .bg-leave{background:var(--violet-bg);color:var(--violet)}
 .bg-ot{background:var(--amber-bg);color:var(--amber)}
 .bg-allow{background:var(--teal-bg);color:var(--teal)}
@@ -813,7 +819,7 @@ async function renderMe() {
 function paintMe() {
   const d = S.my, y = S.year;
   const years = [y + 1, y, y - 1].filter(v => v <= new Date().getFullYear() + 1);
-  const bal = d.balances.map(b => {
+  const balFull = b => {
     const pct = b.quota ? Math.min(100, Math.round((b.used + b.pending) / b.quota * 100)) : 0;
     return '<div class="bal"><div class="small bal-t">' + esc(b.name) + '</div>' +
       (b.quota == null
@@ -821,6 +827,13 @@ function paintMe() {
         : '<div class="n">' + fmtN(b.used, 3) + ' <span class="small muted">/ ' + fmtN(b.quota) + ' วัน</span></div><div class="bar' + (b.remain < 0 ? ' over' : '') + '"><span style="width:' + pct + '%"></span></div>') +
       '<div class="small" style="margin-top:4px">' + (b.quota == null ? '' : (b.remain < 0 ? '<b class="t-red">เกินสิทธิ์ ' + fmtN(-b.remain, 3) + ' วัน</b>' : 'เหลือ <b>' + fmtN(b.remain, 3) + '</b> วัน')) +
       (b.pending ? (b.quota == null ? '' : ' · ') + 'รอตรวจ ' + fmtN(b.pending, 3) : '') + '</div></div>';
+  };
+  /* การ์ดย่อเรียงแถวเดียว (เลื่อนซ้ายขวา) ให้ปฏิทินขึ้นเร็ว · แตะเพื่อดูรายละเอียดเต็ม */
+  const bal = d.balances.map((b, i) => {
+    const pct = b.quota ? Math.min(100, Math.round((b.used + b.pending) / b.quota * 100)) : 0;
+    return '<button class="balc" data-bal="' + i + '"><div class="tiny muted balc-t">' + esc(b.name) + '</div>' +
+      '<div class="balc-n">' + fmtN(b.used, 3) + (b.quota == null ? ' วัน' : ' / ' + fmtN(b.quota) + ' วัน') + (b.pending ? ' <span class="balc-p" title="รอตรวจ">•</span>' : '') + '</div>' +
+      (b.quota == null ? '' : '<div class="bar' + (b.remain < 0 ? ' over' : '') + '"><span style="width:' + pct + '%"></span></div>') + '</button>';
   }).join('');
   const f = S.myFilter;
   const list = d.entries.filter(e => !f || e.type === f);
@@ -829,12 +842,13 @@ function paintMe() {
     '<div id="attsum"></div>' +
     '<div class="section"><div class="section-h"><h3>สิทธิ์การลา ปี ' + (y + 543) + '</h3>' +
     '<select class="inp" id="yr" style="width:auto;min-height:34px;padding:4px 8px">' + years.map(v => '<option value="' + v + '"' + (v === y ? ' selected' : '') + '>' + (v + 543) + '</option>').join('') + '</select></div>' +
-    '<div class="grid gauto">' + bal + '</div>' +
+    '<div class="balrow">' + bal + '</div><div class="tiny muted balhint" style="margin-top:4px">' + (d.balances.length > 3 ? '← เลื่อนดูประเภทอื่น · ' : '') + 'แตะเพื่อดูรายละเอียด</div>' +
     (d.archived ? '<div class="hint" style="margin-top:10px"><i class="ti ti-archive"></i> รายการของปีนี้ย้ายไปไฟล์คลังแล้ว ยอดสิทธิ์ด้านบนรวมยอดที่ย้ายไว้ · ต้องการดูรายการเดิม ติดต่อผู้ดูแลระบบ</div>' : '') + '</div>' +
     '<div class="section"><div class="section-h"><h3>รายการของฉัน</h3></div>' +
     '<div class="pill-row" style="margin-bottom:10px">' + ['', 'ลา', 'OT', 'เบี้ยเลี้ยง', 'ค่าปรับ'].map(t => '<button class="pill ' + (f === t ? 'on' : '') + '" data-f="' + t + '">' + (t || 'ทั้งหมด') + '</button>').join('') + '</div>' +
     (true ? '<div id="mycal">' + myCalHtml(list, lateRows) + '</div>' : list.length ? list.slice(0, S.myLimit || 20).map(myItem).join('') + (list.length > (S.myLimit || 20) ? '<button class="btn block" id="more" style="margin-top:8px">ดูเพิ่ม (' + (list.length - (S.myLimit || 20)) + ' รายการ)</button>' : '') : '<div class="empty"><i class="ti ti-notes-off"></i>ยังไม่มีรายการ</div>') + '</div>' +
     '<div id="myatt"></div>';
+  $$('[data-bal]').forEach(el => el.onclick = () => { const b = d.balances[+el.dataset.bal]; openModal(modalHead(b.name, 'สิทธิ์การลา ปี ' + (y + 543)) + '<div class="grid gauto">' + balFull(b) + '</div>'); });
   $('#yr').onchange = e => { S.year = +e.target.value; if (S.myCal) S.myCal.y = S.year; renderMe(); };
   $$('[data-f]').forEach(b => b.onclick = () => { S.myFilter = b.dataset.f; S.myLimit = 20; paintMe(); });
   if ($('#more')) $('#more').onclick = () => { S.myLimit = (S.myLimit || 20) + 40; paintMe(); };
@@ -2123,16 +2137,23 @@ function attTable(d, mode, all) {
 /** กล่องสรุปเวลาเข้างานบนสุดของหน้า "ของฉัน" — เห็นทันทีไม่ต้องเลื่อน · ปุ่มเลื่อนไปที่รายละเอียด */
 function attSummary(d) {
   const el = $('#attsum'); if (!el) return;
-  const over = d.year_min >= d.limit, mover = d.year_miss > d.miss_limit;
-  const bad = d.canAct || d.missing > 0 || over || mover, warn = !bad && d.late_count > 0;
-  el.innerHTML = '<div class="card attsum ' + (bad ? 'is-bad' : warn ? 'is-warn' : 'is-ok') + '"><div class="row" style="align-items:center;gap:10px">' +
-    '<div class="grow"><div class="attsum-h"><i class="ti ti-fingerprint"></i> เวลาเข้างาน ' + attYmLabel(d.ym) + ' ' + attChip(d.rec.status) + '</div>' +
-    '<div class="small" style="margin-top:4px">สาย <b>' + d.late_count + ' ครั้ง</b> (' + d.late_min + ' นาที) · สแกนไม่ครบ <b' + (d.missing ? ' class="t-red"' : '') + '>' + d.missing + ' วัน</b></div>' +
-    '<div class="small muted">ทั้งปี: สาย ' + (d.year_count != null ? d.year_count + ' ครั้ง · ' : '') + '<span' + (over ? ' class="t-red"' : '') + '>' + d.year_min + ' / ' + d.limit + ' นาที</span> · ไม่ครบ <span' + (mover ? ' class="t-red"' : '') + '>' + d.year_miss + ' / ' + d.miss_limit + ' วัน</span></div>' +
-    (d.canAct ? '<div class="small t-red" style="margin-top:4px;font-weight:600">ต้องตรวจและยืนยันภายใน ' + attDT(d.rec.deadline).replace(/ \d\d:\d\d$/, '') + '</div>' : '') + '</div>' +
+  const over = d.year_min >= d.limit, mover = d.year_miss > d.miss_limit, st = d.rec.status;
+  const done = st === ATT_ST_DONE, review = st === 'รอผู้ตรวจ';
+  const cls = d.canAct || over || mover ? 'is-bad' : done ? 'is-ok' : review ? 'is-info' : 'is-warn';
+  const day = s => attDT(s).replace(/ \d\d:\d\d$/, '');
+  const note = d.canAct ? '<div class="small t-red" style="margin-top:4px;font-weight:600">ยืนยันภายใน ' + day(d.rec.deadline) + '</div>'
+    : review ? '<div class="tiny muted" style="margin-top:4px">' + (d.rec.emp_at ? (d.rec.emp_auto ? 'ยืนยันอัตโนมัติ ' : 'ยืนยันแล้ว ') + day(d.rec.emp_at) + ' · ' : '') + 'รอผู้ตรวจอนุมัติ</div>'
+    : done ? '<div class="tiny muted" style="margin-top:4px">นับรวมยอดทั้งปีแล้ว</div>' : '';
+  const yr = (l, v, u, lim, bad) => '<div><div class="tiny muted">' + l + '</div><div class="attsum-v"><b' + (bad ? ' class="t-red"' : '') + '>' + v + '</b> ' + u + '</div>' +
+    (lim ? '<div class="bar' + (bad ? ' over' : '') + '" style="margin-top:3px;height:5px"><span style="width:' + Math.min(100, Math.round(v / lim * 100)) + '%"></span></div>' : '') + '</div>';
+  el.innerHTML = '<div class="card attsum ' + cls + '"><div class="row" style="align-items:flex-start;gap:10px">' +
+    '<div class="grow"><div class="attsum-h"><i class="ti ti-fingerprint"></i> เวลาเข้างาน ' + attYmLabel(d.ym) + ' ' + attChip(st) + '</div>' +
+    '<div class="small" style="margin-top:4px">สาย <b>' + d.late_count + ' ครั้ง</b> (' + d.late_min + ' นาที) · สแกนไม่ครบ <b' + (d.missing ? ' class="t-red"' : '') + '>' + d.missing + ' วัน</b></div>' + note +
+    '<div class="attsum-y">' + yr('สายทั้งปี', d.year_count != null ? d.year_count : '–', 'ครั้ง') + yr('นาทีสายสะสม', d.year_min, '/ ' + d.limit, d.limit, over) + yr('สแกนไม่ครบ', d.year_miss, '/ ' + d.miss_limit + ' วัน', d.miss_limit, mover) + '</div></div>' +
     '<button class="btn sm' + (d.canAct ? ' pri' : '') + '" id="attgo">' + (d.canAct ? 'ตรวจและยืนยัน' : 'ดูรายละเอียด') + '</button></div></div>';
   $('#attgo').onclick = () => { const t = $('#myatt'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 }
+const ATT_ST_DONE = 'อนุมัติแล้ว';
 async function loadMyAtt(ym) {
   const box = $('#myatt'); if (!box) return;
   let d;
