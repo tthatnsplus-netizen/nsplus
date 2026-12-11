@@ -343,5 +343,41 @@
     }).catch(function () { pushCard('na'); });
   })();
 </script>
+<!-- ===== ประกาศ: ย้าย NS+ People มาเว็บใหม่ (แสดงครั้งเดียว) ===== -->
+<style>
+  .nt-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  @media(min-width:560px){.nt-ov{align-items:center}}
+  .nt{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.25);font-family:'IBM Plex Sans Thai',Tahoma,sans-serif;color:#1a202c}
+  .nt .ic{width:46px;height:46px;border-radius:12px;background:#e6f0fb;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:10px}
+  .nt h3{margin:0 0 6px;font-size:18px;color:#1f3a5f}
+  .nt p{margin:0 0 12px;font-size:14.5px;line-height:1.6;color:#323c4d}
+  .nt .box{background:#f3f5f9;border:1px solid #e3e8ef;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+  .nt .box b{color:#1f3a5f}
+  .nt ol{margin:6px 0 0;padding-left:20px;font-size:14.5px;line-height:1.7}
+  .nt .ok{font-size:13.5px;color:#2f855a;background:#e3f4ea;border-radius:10px;padding:8px 12px;margin-bottom:12px}
+  .nt .sm{font-size:12.5px;color:#5f6b7f;margin-bottom:14px}
+  .nt .bt{display:flex;gap:8px}
+  .nt .bt a,.nt .bt button{flex:1;border-radius:999px;padding:11px 14px;font:600 14.5px 'IBM Plex Sans Thai',Tahoma,sans-serif;text-align:center;text-decoration:none;cursor:pointer;border:1px solid #e3e8ef;background:#fff;color:#1f3a5f}
+  .nt .bt a{background:#1f3a5f;border-color:#1f3a5f;color:#fff}
+</style>
+<div class="nt-ov" id="ntov"><div class="nt" role="dialog" aria-labelledby="ntt">
+  <div class="ic">🔐</div>
+  <h3 id="ntt">NS+ People ย้ายมาเว็บใหม่แล้ว</h3>
+  <p>เพื่อให้ทุกเครื่อง <b>รวมถึง iPhone</b> จำการเข้าระบบได้ ไม่ต้องกรอกอีเมลและ PIN ซ้ำทุกครั้งที่เปิด</p>
+  <div class="box"><b>เปิดครั้งแรก กรอก 1 ครั้งเท่านั้น</b>
+    <ol><li>อีเมล Gmail ที่ลงทะเบียนกับบริษัท</li><li>PIN 4 หลัก (ตัวเดิมที่ตั้งไว้)</li></ol></div>
+  <div class="ok">✓ หลังจากนั้นเปิดแอปได้เลย ระบบจำให้ทุกเครื่อง</div>
+  <div class="sm">ลืม PIN? กด "ลืม PIN" ในหน้าเข้าระบบเพื่อรับรหัสทางอีเมล หรือแจ้งฝ่ายบุคคล</div>
+  <div class="bt"><button id="ntok">รับทราบ</button><a href="people/" id="ntgo">เปิด NS+ People</a></div>
+</div></div>
+<script>
+  (function () {
+    var K = 'nsp_notice_people1', ov = document.getElementById('ntov');
+    try { if (localStorage.getItem(K)) { ov.remove(); return; } } catch (e) {}
+    function done() { try { localStorage.setItem(K, '1'); } catch (e) {} }
+    document.getElementById('ntok').onclick = function () { done(); ov.remove(); };
+    document.getElementById('ntgo').onclick = done;
+  })();
+</script>
 </body>
 </html>
