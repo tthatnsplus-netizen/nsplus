@@ -71,6 +71,9 @@ div.f{margin-top:12px}div.f>span{display:block;font-size:13px;color:var(--ink-2)
 .balc{flex:0 0 auto;min-width:118px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;font:inherit;color:inherit}
 .balc .bar{margin-top:4px;height:5px}.balc-t{white-space:nowrap}.balc-n{font-weight:600;font-size:14px;white-space:nowrap}.balc-p{color:var(--amber,#b7791f)}
 @media(min-width:760px){.balrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.balhint{display:none}.attsum-y{max-width:560px}}
+.ex-add .dp{width:150px}
+.rk{display:grid;grid-template-columns:minmax(64px,110px) 1fr 1fr;gap:8px 14px;align-items:center}.rk .b{font-weight:600}.rk-n{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbar{position:relative;height:10px;background:#eef1f5;border-radius:99px;overflow:hidden}.rbar span{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
 .attsum-h{font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #myatt .section-h{flex-wrap:wrap;gap:8px}#myatt .section-h h3{white-space:nowrap}
 .inp.pin{-webkit-text-security:disc;letter-spacing:14px;text-align:center;font-size:24px}
@@ -975,7 +978,7 @@ function dpEnhance(inp) {
   t.addEventListener('blur', () => { const v = fromDmy(t.value); if (v && inRange(v)) commit(v); else sync(); });
   const open = () => {
     dpClose();
-    const cur = get() || (S.cfg && S.cfg.today) || ymdLocal(new Date());
+    const cur = get() || inp.dataset.start || (S.cfg && S.cfg.today) || ymdLocal(new Date());
     let y = +cur.slice(0, 4), m = +cur.slice(5, 7) - 1;
     const pop = document.createElement('div');
     pop.className = 'dp-pop';
@@ -1986,13 +1989,15 @@ async function yearView() {
     '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-top:12px">' +
     '<div class="card"><div class="section-h"><h3>วันลารายเดือน แยกประเภท</h3></div><div style="position:relative;height:260px"><canvas id="ch1"></canvas></div></div>' +
     '<div class="card"><div class="section-h"><h3>OT และเบี้ยเลี้ยงรายเดือน</h3></div><div style="position:relative;height:260px"><canvas id="ch2"></canvas></div></div></div>' +
-    '<div class="card" style="margin-top:12px"><div class="section-h"><h3>นาทีสาย และวันสแกนไม่ครบ สะสมทั้งปี (เดือนที่อนุมัติแล้ว)</h3><span class="muted small">แท่งน้ำเงิน = นาทีสาย (แกนล่าง · เส้นแดง = เกณฑ์ ' + d.lateLimit + ' นาที) · แท่งส้ม = วันสแกนไม่ครบ (แกนบน · เส้นส้มประ = เกณฑ์ ' + d.missLimit + ' วัน)' + (lateOver ? ' · <b class="t-red">สายเกินเกณฑ์ ' + lateOver + ' คน</b>' : '') + (missOver ? ' · <b class="t-red">สแกนไม่ครบเกินเกณฑ์ ' + missOver + ' คน</b>' : '') + '</span></div><div style="position:relative;height:' + Math.max(180, d.rows.filter(r => r.late_min > 0 || r.missing > 0).length * 34 + 90) + 'px"><canvas id="ch3"></canvas></div></div>' +
+    '<div class="card" style="margin-top:12px"><h3 style="margin:0">นาทีสาย และวันสแกนไม่ครบ สะสมทั้งปี</h3><div class="muted small" style="margin:2px 0 8px">เดือนที่อนุมัติแล้ว · เรียงตามความเสี่ยง · ส้ม = ใกล้เกณฑ์ (75%+) · แดง = ครบ/เกินเกณฑ์</div>' +
+      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">' + (lateOver ? '<span class="chip st-rejected">สายครบเกณฑ์ ' + lateOver + ' คน</span>' : '') + (missOver ? '<span class="chip st-rejected">สแกนไม่ครบเกินเกณฑ์ ' + missOver + ' คน</span>' : '') + '</div><div id="lrisk"></div></div>' +
     '<div class="section"><div class="section-h"><h3>ตารางสรุปทั้งปี เทียบสิทธิ์</h3><span class="muted small">ตัวเลข = ใช้ไป / สิทธิ์ (วัน) · สีแดง = เกินสิทธิ์</span></div>' +
     '<div class="tbl-wrap fitw"><table class="tbl sumt"><thead><tr><th>พนักงาน</th><th class="c-lv">ลาป่วย</th><th class="c-lv">ลาพักร้อน</th><th class="c-lv">ลากิจ</th><th class="c-lv">ลาคลอด</th><th class="c-lv">ไม่รับค่าจ้าง</th><th class="c-lv">ลารวม</th><th class="c-ot">OT ×' + (d.otMult ? d.otMult.wd : 1.5) + ' (ชม.)</th><th class="c-ot">OT ×' + (d.otMult ? d.otMult.hol : 2) + ' (ชม.)</th><th class="c-al">เบี้ยเลี้ยง (วัน)</th><th class="c-fn">ค่าปรับ</th><th class="c-at">สาย (ครั้ง)</th><th class="c-at">สายรวม (นาที)</th><th class="c-at">สแกนไม่ครบ (วัน)</th><th class="c-at" title="สายสะสมครบ ' + d.lateLimit + ' นาที = 1 วันทำงาน · นาทีที่เกินนับทุกนาที">โทษมาสาย</th></tr></thead><tbody>' +
     d.rows.map(r => '<tr><td><div class="row" style="gap:8px">' + avatar(r.photo_id, r.nickname || r.full_name, 'xs') + '<div title="' + esc(r.full_name) + '"><div class="nm1">' + esc(r.nickname || r.full_name) + '</div><div class="nm2">' + esc(r.emp_id) + '</div></div></div></td>' +
       keys.map(k => cell(r, k)).join('') + '<td class="c-lv"><b>' + fmtZ(r.leave_total) + '</b></td><td class="c-ot">' + fmtZ(r.ot_wd) + '</td><td class="c-ot">' + fmtZ(r.ot_hol) + '</td><td class="c-al">' + fmtZ(r.allow) + '</td><td class="c-fn">' + fmtZ(r.fines) + '</td><td class="c-at">' + fmtZ(r.late) + '</td><td class="c-at' + (r.late_min > d.lateLimit ? ' t-red" style="font-weight:600' : '') + '">' + fmtZ(r.late_min) + (r.late_min > d.lateLimit ? ' <i class="ti ti-alert-triangle"></i>' : '') + '</td><td class="c-at' + (r.missing > d.missLimit ? ' t-red" style="font-weight:600' : '') + '">' + fmtZ(r.missing) + (r.missing > d.missLimit ? ' <i class="ti ti-alert-triangle"></i>' : '') + '</td><td class="c-at' + (r.pen_day || r.pen_min ? ' t-red" style="font-weight:600' : '') + '">' + penText(r.pen_day, r.pen_min) + '</td></tr>').join('') +
     '</tbody></table></div></div>';
   loadPhotos();
+  lateRisk(d);
   if (!window.Chart) { $$('canvas', t).forEach(c => { c.parentNode.innerHTML = '<div class="empty">โหลดกราฟไม่สำเร็จ</div>'; }); return; }
   Chart.defaults.font.family = "'IBM Plex Sans Thai', Tahoma, sans-serif";
   Chart.defaults.color = '#4a5568';
@@ -2005,18 +2010,23 @@ async function yearView() {
       { label: 'OT (ชม.)', data: d.months.map(m => m.ot), backgroundColor: '#b7791f', borderRadius: 3, yAxisID: 'y' },
       { label: 'เบี้ยเลี้ยง (วัน)', data: d.months.map(m => m.allow), backgroundColor: '#0f8a7a', borderRadius: 3, yAxisID: 'y1' }] },
     options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }, scales: { x: { grid: { display: false } }, y: { position: 'left', title: { display: true, text: 'ชม.' } }, y1: { position: 'right', grid: { display: false }, title: { display: true, text: 'วัน' } } } } }));
-  const lr = d.rows.filter(r => r.late_min > 0 || r.missing > 0).sort((a, b) => b.late_min - a.late_min || b.missing - a.missing);
-  const vline = { id: 'vline', afterDatasetsDraw(c) { const a = c.chartArea, g = c.ctx;
-    [[c.scales.x, d.lateLimit, '#c53030', []], [c.scales.x2, d.missLimit, '#dd6b20', [6, 4]]].forEach(([x, v, col, dash]) => { if (!x) return; const px = x.getPixelForValue(v); if (px < a.left || px > a.right) return; g.save(); g.strokeStyle = col; g.setLineDash(dash); g.lineWidth = 2; g.beginPath(); g.moveTo(px, a.top); g.lineTo(px, a.bottom); g.stroke(); g.restore(); }); } };
-  if (!lr.length) { $('#ch3').parentNode.style.height = 'auto'; $('#ch3').parentNode.innerHTML = '<div class="empty"><i class="ti ti-fingerprint"></i>ยังไม่มีเดือนที่อนุมัติผลเวลาเข้างาน — อนุมัติได้ที่แท็บ เวลาเข้างาน</div>'; return; }
-  S.charts.push(new Chart($('#ch3'), { type: 'bar', plugins: [vline], data: { labels: lr.map(r => r.nickname || r.full_name), datasets: [
-      { label: 'นาทีสาย', data: lr.map(r => r.late_min), xAxisID: 'x', backgroundColor: lr.map(r => r.late_min >= d.lateLimit ? '#c53030' : '#2c5282'), borderRadius: 3, barPercentage: .9, categoryPercentage: .8 },
-      { label: 'วันสแกนไม่ครบ', data: lr.map(r => r.missing), xAxisID: 'x2', backgroundColor: lr.map(r => r.missing > d.missLimit ? '#c05621' : '#f6ad55'), borderRadius: 3, barPercentage: .9, categoryPercentage: .8 }] },
-    options: { indexAxis: 'y', maintainAspectRatio: false, interaction: { mode: 'index', axis: 'y', intersect: false },
-      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: c => c.datasetIndex ? 'สแกนไม่ครบ ' + c.raw + ' วัน' + (c.raw > d.missLimit ? ' (เกินเกณฑ์)' : '') : 'สาย ' + c.raw + ' นาที · ' + (lr[c.dataIndex].late || 0) + ' ครั้ง' + (c.raw >= d.lateLimit ? ' (ครบเกณฑ์ มีโทษ)' : '') } } },
-      scales: { x: { beginAtZero: true, suggestedMax: d.lateLimit * 1.1, title: { display: true, text: 'นาทีสาย' } },
-        x2: { position: 'top', beginAtZero: true, suggestedMax: d.missLimit * 1.1, grid: { display: false }, ticks: { color: '#c05621', precision: 0 }, title: { display: true, text: 'วันสแกนไม่ครบ', color: '#c05621' } },
-        y: { grid: { display: false } } } } }));
+}
+/** นาทีสาย + วันสแกนไม่ครบ: 1 คน 1 บรรทัด เรียงตามความเสี่ยง (สัดส่วนเทียบเกณฑ์ที่มากกว่า) · แสดง 8 คนแรก */
+function lateRisk(d, all) {
+  const box = $('#lrisk'); if (!box) return;
+  const L = d.lateLimit, M = d.missLimit;
+  const risk = r => Math.max(r.late_min / L, r.missing / M);
+  const lr = d.rows.filter(r => r.late_min > 0 || r.missing > 0).sort((a, b) => risk(b) - risk(a) || b.late_min - a.late_min);
+  if (!lr.length) { box.innerHTML = '<div class="empty"><i class="ti ti-fingerprint"></i>ยังไม่มีเดือนที่อนุมัติผลเวลาเข้างาน</div>'; return; }
+  const col = (v, lim, base) => v >= lim ? 'var(--red)' : v >= lim * .75 ? '#dd6b20' : base;
+  const bar = (v, lim, base, txt, over) => '<div><div class="rbar"><span style="width:' + Math.min(100, v / lim * 100) + '%;background:' + col(v, lim, base) + '"></span></div><div class="tiny' + (over ? ' t-red' : ' muted') + '" style="margin-top:2px;white-space:nowrap">' + txt + '</div></div>';
+  const show = all ? lr : lr.slice(0, 8);
+  box.innerHTML = '<div class="rk"><div class="tiny muted b">พนักงาน</div><div class="tiny muted b">นาทีสาย (เกณฑ์ ' + L + ')</div><div class="tiny muted b">สแกนไม่ครบ (เกณฑ์ ' + M + ' วัน)</div>' +
+    show.map(r => '<div class="rk-n" title="' + esc(r.full_name || '') + '">' + esc(r.nickname || r.full_name || r.emp_id) + '</div>' +
+      bar(r.late_min, L, 'var(--navy-2,#2c5282)', r.late_min + ' นาที · ' + (r.late || 0) + ' ครั้ง' + (r.late_min >= L ? ' · โทษ ' + penText(r.pen_day, r.pen_min) : ''), r.late_min >= L) +
+      bar(r.missing, M, '#0f8a7a', r.missing + ' วัน', r.missing > M)).join('') + '</div>' +
+    (lr.length > 8 ? '<button class="btn ghost sm" id="lrall" style="margin-top:8px">' + (all ? '▴ ย่อ' : '▾ ดูทั้งหมด ' + lr.length + ' คน') + '</button>' : '');
+  const btn = $('#lrall'); if (btn) btn.onclick = () => lateRisk(d, !all);
 }
 
 /* ---------- พนักงาน (หลังบ้าน) ---------- */
@@ -2208,12 +2218,13 @@ async function adminAtt() {
   $('#aym').onchange = e => { S.attYm = e.target.value; adminAtt(); };
   const notSent = a.rows.filter(r => !r.rec && !r.noData), ready = a.rows.filter(r => r.rec && r.rec.status === 'รอผู้ตรวจ');
   const cnt = s => a.rows.filter(r => (r.rec ? r.rec.status : '') === s).length;
+  const exg = exGroups(a.exceptions);
   $('#attm').innerHTML =
     (!a.hasData ? '<div class="hint warn">ยังไม่มีข้อมูลสแกนของเดือน' + attYmLabel(ym) + ' — นำเข้าไฟล์ด้านบนก่อน</div>' : '') +
     (a.unmatched.length ? '<div class="hint warn">ชื่อ/รหัสในเครื่องสแกนที่ยังไม่ผูกกับพนักงาน: ' + a.unmatched.map(u => esc(u.name || u.scan_id)).join(', ') + ' — ใส่ในช่อง "รหัสในเครื่องสแกนนิ้ว" ในแท็บพนักงาน</div>' : '') +
     '<div class="card att-ex"><div class="row" style="flex-wrap:wrap;gap:6px"><b class="small">วันไม่นับสายทั้งบริษัท</b>' +
-    (a.exceptions.length ? a.exceptions.map(x => '<span class="chip">' + fmtD(x.date) + ' · ' + esc(x.note) + (S.me.admin ? ' <i class="ti ti-x" data-exdel="' + x.date + '" style="cursor:pointer"></i>' : '') + '</span>').join('') : '<span class="muted small">ไม่มี</span>') +
-    (S.me.admin ? '<div class="grow"></div><input type="date" class="inp" id="exd" style="width:auto"><input class="inp" id="exn" placeholder="เช่น WFH น้ำท่วม" style="width:160px"><button class="btn sm" id="exadd"><i class="ti ti-plus"></i> เพิ่ม</button>' : '') + '</div></div>' +
+    (exg.length ? exg.map(g => '<span class="chip">' + exLabel(g) + ' · ' + esc(g.note) + (S.me.admin ? ' <i class="ti ti-x" data-exdel="' + g.from + '|' + g.to + '" title="ลบทั้งช่วง" style="cursor:pointer"></i>' : '') + '</span>').join('') : '<span class="muted small">ไม่มี</span>') + '</div>' +
+    (S.me.admin ? '<div class="row ex-add" style="flex-wrap:wrap;gap:6px;margin-top:8px"><span class="tiny muted">เพิ่มช่วงวัน</span><input type="date" class="inp" id="exd" data-start="' + ym + '-01"><span class="muted">ถึง</span><input type="date" class="inp" id="exd2" data-start="' + ym + '-01"><input class="inp" id="exn" placeholder="เหตุผล เช่น น้ำท่วม" style="width:170px"><button class="btn sm" id="exadd"><i class="ti ti-plus"></i> เพิ่ม</button><span class="tiny muted">วันเดียวไม่ต้องใส่ "ถึง"</span></div>' : '') + '</div>' +
     '<div class="row" style="flex-wrap:wrap;gap:8px;margin:10px 0">' +
     '<span class="small muted">' + (a.rows.some(r => r.noData) ? 'ไม่มีในไฟล์ ' + a.rows.filter(r => r.noData && !r.rec).length + ' · ' : '') + 'ยังไม่ส่ง ' + notSent.length + ' · รอพนักงาน ' + cnt('รอพนักงานตรวจ') + ' · รอผู้ตรวจ ' + ready.length + ' · อนุมัติแล้ว ' + cnt('อนุมัติแล้ว') + '</span><div class="grow"></div>' +
     (S.me.admin && notSent.length && a.hasData ? '<button class="btn" id="attsend"><i class="ti ti-send"></i> ส่งให้พนักงานตรวจ (' + notSent.length + ')</button>' : '') +
@@ -2229,11 +2240,17 @@ async function adminAtt() {
     '<p class="tiny muted">เกณฑ์: เข้างาน ' + '08:00 ไม่ผ่อนผัน (08:01 = สาย 1 นาที) · วันลา/เบี้ยเลี้ยง/วันหยุด/วันไม่นับสาย ไม่คิดสาย · พนักงานไม่ยืนยันภายใน ' + a.confirmDays + ' วัน = ยืนยันอัตโนมัติ · สะสมทั้งปีนับเฉพาะเดือนที่อนุมัติแล้ว + เดือนนี้</p>';
   loadPhotos();
   $$('[data-ad]').forEach(b => b.onclick = () => adminAttOpen(ym, b.dataset.ad));
-  $$('[data-exdel]').forEach(b => b.onclick = () => run(null, () => call('adminAttException', b.dataset.exdel, '')).then(adminAtt).catch(() => {}));
+  $$('[data-exdel]').forEach(b => b.onclick = async () => {
+    const [f, t] = b.dataset.exdel.split('|');
+    if (!await ask('ลบวันไม่นับสาย ' + exLabel({ from: f, to: t }) + '?')) return;
+    run(null, () => call('adminAttExceptionRange', f, t, '')).then(adminAtt).catch(() => {});
+  });
+  if ($('#exd')) $('#exd').addEventListener('change', () => { if (!$('#exd2').value || $('#exd2').value < $('#exd').value) $('#exd2').value = ''; $('#exd2').dataset.start = $('#exd').value || $('#exd2').dataset.start; });
   if ($('#exadd')) $('#exadd').onclick = e => run(e.currentTarget, async () => {
-    const dt = $('#exd').value, n = $('#exn').value.trim();
-    if (!dt || !n) throw new Error('ใส่วันที่และเหตุผล');
-    await call('adminAttException', dt, n); adminAtt();
+    const f = $('#exd').value, t = $('#exd2').value || f, n = $('#exn').value.trim();
+    if (!f || !n) throw new Error('ใส่วันที่และเหตุผล');
+    if (t < f) throw new Error('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม');
+    const k = await call('adminAttExceptionRange', f, t, n); toast('เพิ่มวันไม่นับสาย ' + k + ' วัน', 'ok'); adminAtt();
   }).catch(() => {});
   if ($('#attall')) $('#attall').onclick = e => run(e.currentTarget, async () => {
     const n = a.rows.filter(r => r.rec ? r.rec.status !== 'อนุมัติแล้ว' : !r.noData).length;
@@ -2252,6 +2269,18 @@ async function adminAtt() {
   }).catch(() => {});
 }
 
+/** รวมวันไม่นับสายที่ติดกันและเหตุผลเดียวกันเป็นช่วง */
+function exGroups(list) {
+  const xs = (list || []).slice().sort((p, q) => p.date < q.date ? -1 : 1), out = [];
+  const next = s => { const d = parseYmd(s); d.setDate(d.getDate() + 1); return ymdLocal(d); };
+  xs.forEach(x => { const g = out[out.length - 1]; if (g && g.note === x.note && next(g.to) === x.date) g.to = x.date; else out.push({ from: x.date, to: x.date, note: x.note }); });
+  return out;
+}
+function exLabel(g) {
+  if (g.from === g.to) return fmtD(g.from);
+  const a = parseYmd(g.from), b = parseYmd(g.to);
+  return a.getMonth() === b.getMonth() ? a.getDate() + '–' + fmtD(g.to) : fmtD(g.from) + ' – ' + fmtD(g.to);
+}
 async function adminAttOpen(ym, empId) {
   const sh = openModal('<div class="empty"><div class="spinner" style="margin:auto"></div></div>', { wide: true });
   let d;
