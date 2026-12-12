@@ -1872,7 +1872,7 @@ async function summaryView(root) {
     '<div class="kpi"><div class="l">ค่าปรับ (บาท)</div><div class="v">' + fmtN(t.fines) + '</div></div>' +
     (s.hasAttendance ? '<div class="kpi"><div class="l">มาสาย (ครั้ง)</div><div class="v">' + fmtN(t.late_count) + '</div></div>' : '') +
     '</div>' +
-    '<div class="section"><div class="tbl-wrap"><table class="tbl sumt"><thead>' +
+    '<div class="section"><div class="tbl-wrap fitw"><table class="tbl sumt"><thead>' +
     '<tr><th rowspan="2">พนักงาน</th><th colspan="5" class="grp c-lv">วันลา (วัน)</th><th colspan="2" class="grp c-ot">OT (ชม.)</th><th rowspan="2" class="c-al">เบี้ยเลี้ยง<br>(วัน)</th>' +
     '<th rowspan="2" class="c-fn">ค่าปรับ<br>(บาท)</th>' + (s.hasAttendance ? '<th colspan="' + (s.att && !s.att.legacy ? 5 : 3) + '" class="grp c-at">เวลาเข้างาน' + (s.att && !s.att.legacy ? '<div class="tiny" style="font-weight:400">ผลเดือน' + attYmLabel(s.att.ym) + '</div>' : '') + '</th>' : '') + '<th rowspan="2">รอตรวจ</th></tr>' +
     '<tr><th class="c-lv">ป่วย</th><th class="c-lv">พักร้อน</th><th class="c-lv">กิจ</th><th class="c-lv">คลอด</th><th class="c-lv">ไม่รับฯ</th><th class="c-ot">วันทำงาน ×' + m.wd + '</th><th class="c-ot">วันหยุด ×' + m.hol + '</th>' +
