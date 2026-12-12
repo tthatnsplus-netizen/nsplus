@@ -1956,11 +1956,20 @@ async function yearView() {
   const y = S.sumYear || new Date().getFullYear();
   t.innerHTML = '<div class="row" style="margin-bottom:12px"><select class="inp" id="ysel" style="max-width:200px">' +
     [y + 1, y, y - 1, y - 2].map(v => '<option value="' + v + '"' + (v === y ? ' selected' : '') + '>ปี ' + (v + 543) + '</option>').join('') +
-    '</select><div class="grow"></div></div><div id="ybody"><div class="empty"><div class="spinner" style="margin:auto"></div></div></div>';
+    '</select><div class="grow"></div><span id="ysheet"></span></div><div id="ybody"><div class="empty"><div class="spinner" style="margin:auto"></div></div></div>';
   $('#ysel').onchange = e => { S.sumYear = +e.target.value; yearView(); };
   let d;
   try { [d] = await Promise.all([call('getYearSummary', y), loadChartJs().catch(() => null)]); }
   catch (e) { $('#ybody').innerHTML = '<div class="hint err">' + esc(e.message) + '</div>'; return; }
+  const ySheet = url => {
+    $('#ysheet').innerHTML = (url ? '<a class="btn sm" href="' + esc(url) + '" target="_blank" rel="noopener"><i class="ti ti-table"></i> เปิดในชีท</a> ' : '') +
+      (d.canAdmin ? '<button class="btn sm" id="ysync" title="เขียนข้อมูลล่าสุดลงชีท (ระบบอัปเดตให้เองทุกเช้าด้วย)"><i class="ti ti-refresh"></i> ' + (url ? 'อัปเดตชีท' : 'สร้างชีท') + '</button>' : '');
+    if ($('#ysync')) $('#ysync').onclick = e => {
+      const w = window.open('', '_blank');
+      run(e.currentTarget, async () => { const u = await call('exportYearSheet', y); if (w) w.location.href = u; else window.open(u, '_blank'); toast('อัปเดตชีทแล้ว', 'ok'); ySheet(u); }).catch(() => { if (w) w.close(); });
+    };
+  };
+  if (d.canAdmin || d.sheetUrl) ySheet(d.sheetUrl);
   const keys = ['sick', 'vac', 'personal', 'maternity', 'unpaid'];
   const over = d.rows.filter(r => keys.some(k => r.leave[k] && r.leave[k].quota != null && r.leave[k].used > r.leave[k].quota));
   const cell = (r, k) => {
