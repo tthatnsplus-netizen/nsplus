@@ -285,6 +285,7 @@ table.tbl{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
 .sumt tbody tr.click:hover td{background:#e3ecf8 !important}
 .chip.st-carry{background:#fde7c8;color:#8a4b06;font-weight:600}
 .seg button:disabled{opacity:.38;cursor:not-allowed;text-decoration:line-through}
+.hubb{display:flex;width:100%;justify-content:center;margin-top:14px;text-decoration:none;border-color:var(--navy,#1f3a5f);color:var(--navy,#1f3a5f);font-weight:600}
 </style>
 
 </head>
@@ -763,6 +764,7 @@ function renderShell() {
       (emp ? '<div>รหัส</div><div>' + esc(emp.emp_id) + '</div>' : '') +
       '<div>สิทธิ์</div><div>' + [emp ? 'พนักงาน' : '', me.admin ? 'หลังบ้าน' : '', me.certifier ? 'ผู้รับรอง' : ''].filter(String).join(', ') + '</div>' +
       '<div>PIN</div><div>' + (me.pin ? 'ตั้งแล้ว' : '<span style="color:var(--red)">ยังไม่ได้ตั้ง</span>') + '</div></div>' +
+      '<a class="btn hubb" href="' + NSP_HUB + '" target="_top" rel="noopener"><i class="ti ti-layout-grid"></i> กลับหน้าหลัก NS+</a>' +
       '<div class="foot"><button class="btn grow" id="pinb"><i class="ti ti-lock"></i> ' + (me.pin ? 'เปลี่ยน PIN' : 'ตั้ง PIN') + '</button><button class="btn danger grow" id="lo"><i class="ti ti-logout"></i> ออกจากระบบ</button></div>');
     $('#pinb', sh).onclick = () => { closeModal(sh); pinModal(false); };
     $('#lo', sh).onclick = async () => { try { await api('logout', S.token); } catch (e) {} LS.del('hrtok'); S.token = null; closeModal(sh); renderLogin(); };
@@ -773,6 +775,9 @@ function renderShell() {
   else renderCert();
   loadPhotos();
 }
+
+// หน้ารวมแอป NS+ (ปุ่มในเมนูบัญชี)
+const NSP_HUB = 'https://tthatnsplus-netizen.github.io/nsplus/';
 
 /* ---------------- พนักงาน ---------------- */
 async function renderPreview() {
