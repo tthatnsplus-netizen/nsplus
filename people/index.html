@@ -285,7 +285,10 @@ table.tbl{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
 .sumt tbody tr.click:hover td{background:#e3ecf8 !important}
 .chip.st-carry{background:#fde7c8;color:#8a4b06;font-weight:600}
 .seg button:disabled{opacity:.38;cursor:not-allowed;text-decoration:line-through}
-.hubb{display:flex;width:100%;justify-content:center;margin-top:14px;text-decoration:none;border-color:var(--navy,#1f3a5f);color:var(--navy,#1f3a5f);font-weight:600}
+.topbar .hubtop{display:flex;align-items:center;gap:6px;flex:none;height:40px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-weight:700;font-size:15px}
+.topbar .hubtop:hover{background:rgba(255,255,255,.22)}
+.topbar .hubtop .ti{font-size:19px}
+@media(max-width:360px){.topbar .hubtop span{display:none}.topbar .hubtop{padding:0 8px}}
 </style>
 
 </head>
@@ -753,6 +756,7 @@ function renderShell() {
   if (me.admin) tabs.push(['preview', '<i class="ti ti-eye"></i> มุมมองพนักงาน']);
   $('#app').innerHTML =
     '<header class="topbar"><img class="logo" src="' + LOGO + '" alt=""><div class="brand">ลา · OT · เบี้ยเลี้ยง<small>' + esc(S.cfg.company || '') + '</small></div>' +
+    '<a class="hubtop" href="' + NSP_HUB + '" target="_top" title="กลับหน้าหลัก NS+" aria-label="กลับหน้าหลัก NS+"><i class="ti ti-home"></i><span>NS+</span></a>' +
     '<button class="me" id="mebtn">' + avatar(emp && emp.photo_id, emp ? (emp.nickname || emp.full_name) : me.email, 'xs') +
     '<span class="small">' + esc(emp ? (emp.nickname || emp.full_name) : me.email.split('@')[0]) + '</span><i class="ti ti-chevron-down"></i></button></header>' +
     (tabs.length > 1 ? '<nav class="nav">' + tabs.map(t => '<button data-view="' + t[0] + '" class="' + (S.view === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</nav>' : '') +
@@ -764,7 +768,6 @@ function renderShell() {
       (emp ? '<div>รหัส</div><div>' + esc(emp.emp_id) + '</div>' : '') +
       '<div>สิทธิ์</div><div>' + [emp ? 'พนักงาน' : '', me.admin ? 'หลังบ้าน' : '', me.certifier ? 'ผู้รับรอง' : ''].filter(String).join(', ') + '</div>' +
       '<div>PIN</div><div>' + (me.pin ? 'ตั้งแล้ว' : '<span style="color:var(--red)">ยังไม่ได้ตั้ง</span>') + '</div></div>' +
-      '<a class="btn hubb" href="' + NSP_HUB + '" target="_top" rel="noopener"><i class="ti ti-layout-grid"></i> กลับหน้าหลัก NS+</a>' +
       '<div class="foot"><button class="btn grow" id="pinb"><i class="ti ti-lock"></i> ' + (me.pin ? 'เปลี่ยน PIN' : 'ตั้ง PIN') + '</button><button class="btn danger grow" id="lo"><i class="ti ti-logout"></i> ออกจากระบบ</button></div>');
     $('#pinb', sh).onclick = () => { closeModal(sh); pinModal(false); };
     $('#lo', sh).onclick = async () => { try { await api('logout', S.token); } catch (e) {} LS.del('hrtok'); S.token = null; closeModal(sh); renderLogin(); };
