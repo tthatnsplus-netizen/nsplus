@@ -35,9 +35,6 @@
   a.tile { display: flex; flex-direction: column; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; color: inherit; text-decoration: none; min-height: 132px; transition: transform .12s, box-shadow .12s; }
   a.tile:active { transform: scale(.97); }
   a.tile:hover { box-shadow: 0 4px 16px rgba(31,58,95,.12); }
-  a.tile { position: relative; }
-  .tile .nbdg { position: absolute; top: 12px; right: 12px; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: #c53030; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-  .tile .nst { font-size: 12px; color: #1f5b3a; background: #e3f4ea; border-radius: 999px; padding: 3px 9px; align-self: flex-start; line-height: 1.4; }
   .ic { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
   .ic svg { width: 26px; height: 26px; }
   .ic img { width: 34px; height: 34px; object-fit: contain; }
@@ -118,8 +115,7 @@
     { show: true, name: 'NS+ People', desc: 'ลา · OT · เบี้ยเลี้ยง · เวลาเข้างาน', color: '#2a6fc0', bg: '#e6f0fb', img: 'app-people.png', icon: 'leave',
       url: 'people/' },   // หน้าแอปอยู่บน GitHub เดียวกัน (iPhone จำการเข้าระบบได้)
     { show: false, name: 'เช็กอินหน้างาน', desc: 'เช็กอินหน้างาน · อัปเดตงาน · ส่งรายงาน', color: '#0f7a6c', bg: '#e3f4f0', icon: 'pin', url: '' },
-    { show: true, name: 'NS+ เบิกเงิน', desc: 'เบิกเงินกองกลาง · ส่งบิล · คืนเงิน', color: '#2f855a', bg: '#e3f4ea', img: 'app-cash.png', icon: 'cash',
-      url: 'https://script.google.com/macros/s/AKfycbyvtARZ6tC6wrCVWP6Mzbj_UMxWi_coKRaQNo77nX-H-c61MTSWhItpdYCxeXUCdy70/exec' },   // ระบบ DEV (ทดลอง) · ตัวเลขค้างบนการ์ดดึงจาก NSB_API ด้านล่าง
+    { show: false, name: 'เบิกเงิน', desc: 'บันทึกและติดตามการเบิกเงิน', color: '#a5651a', bg: '#fdf1df', icon: 'cash', url: '' },
     { show: false, name: 'คะแนนงาน', desc: 'ScoreCard และผลงานของฉัน', color: '#2c5282', bg: '#e6eef9', icon: 'chart', url: '' }
   ];
   var ICONS = {
@@ -131,23 +127,10 @@
   var box = document.getElementById('tiles');
   APPS.filter(function (a) { return a.show && a.url; }).forEach(function (a) {
     var el = document.createElement('a');
-    el.className = 'tile'; el.href = a.url; el.dataset.app = a.icon;   // เปิดระบบในหน้าเดียวกัน (ไม่เปิดแท็บใหม่)
+    el.className = 'tile'; el.href = a.url;   // เปิดระบบในหน้าเดียวกัน (ไม่เปิดแท็บใหม่)
     el.innerHTML = '<div class="ic" style="background:' + a.bg + ';color:' + a.color + '">' + (a.img ? '<img src="' + a.img + '" alt="">' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[a.icon] + '</svg>') + '</div><b>' + a.name + '</b><span>' + a.desc + '</span>';
     box.appendChild(el);
   });
-  /* ===== ตัวเลขค้างของ NS+ เบิกเงิน (เห็นเฉพาะของตัวเอง · ใช้การเข้าระบบ NS+ People ของเครื่องนี้) ===== */
-  (function () {
-    var NSB_API = 'https://script.google.com/macros/s/AKfycbyvtARZ6tC6wrCVWP6Mzbj_UMxWi_coKRaQNo77nX-H-c61MTSWhItpdYCxeXUCdy70/exec';
-    var tile = box.querySelector('a.tile[data-app="cash"]'), tok = null;
-    try { tok = localStorage.getItem('hrtok'); } catch (e) {}
-    if (!tile || !tok || !navigator.onLine) return;
-    fetch(NSB_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ nsb: 'badge', hrtok: tok }) })
-      .then(function (r) { return r.json(); }).then(function (j) {
-        if (!j || !j.ok || !j.text) return;
-        if (j.n > 0) { var b = document.createElement('i'); b.className = 'nbdg'; b.textContent = j.n > 99 ? '99+' : j.n; tile.appendChild(b); }
-        var t = document.createElement('em'); t.className = 'nst'; t.style.fontStyle = 'normal'; t.textContent = j.text; tile.appendChild(t);
-      }).catch(function () {});
-  })();
   var h = new Date().getHours();
   document.getElementById('greet').textContent = h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
   function net() { document.getElementById('off').style.display = navigator.onLine ? 'none' : 'block'; }
@@ -169,7 +152,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
   /* ===== เวอร์ชันแอป: เปลี่ยน APP_VER ที่นี่ และใน version.json ให้ตรงกัน ทุกครั้งที่อัปเดต ===== */
-  var APP_VER = '69.12.17.3';
+  var APP_VER = '69.12.17.2';
   document.getElementById('ver').textContent = 'เวอร์ชัน ' + APP_VER;
   // ถ้าเครื่องนี้ยังใช้หน้าเก่า (แคชไว้) จะขึ้นแถบให้กดอัปเดต
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
@@ -199,10 +182,10 @@
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function pushCard(state, msg) {
     var t = {
-      off: ['🔔', 'รับแจ้งเตือนการลาและเบิกเงิน', 'เด้งเตือนบนมือถือเมื่อหลังบ้านอนุมัติการลา และเรื่องเบิกเงินของคุณ', '<button id="pb">เปิดแจ้งเตือน</button>'],
+      off: ['🔔', 'รับแจ้งเตือนเมื่อเพื่อนร่วมงานลา', 'เด้งเตือนบนมือถือเมื่อหลังบ้านอนุมัติการลา เพื่อใช้วางแผนงาน', '<button id="pb">เปิดแจ้งเตือน</button>'],
       ios: ['📲', 'รับแจ้งเตือนเมื่อเพื่อนร่วมงานลา', 'บน iPhone ต้องติดตั้ง NS+ ไว้ที่หน้าจอโฮมก่อน (ดูวิธีด้านล่าง) แล้วเปิด NS+ จากไอคอน จึงจะเปิดแจ้งเตือนได้', ''],
       check: ['⏳', 'กำลังตรวจสถานะแจ้งเตือน…', 'สักครู่', ''],
-      on: ['✅', 'เปิดแจ้งเตือนแล้ว', 'เครื่องนี้จะได้รับแจ้งเตือนการลา (ช่วง 20:00–06:00 รวมส่งตอนเช้า) และเรื่องเบิกเงินของคุณ (ขึ้นต้นด้วย 💰)', ''],   // ไม่มีปุ่มลงทะเบียนซ้ำ: ถ้าเครื่องหลุด การ์ดจะเปลี่ยนเป็นปุ่มเปิดแจ้งเตือนเอง,
+      on: ['✅', 'เปิดแจ้งเตือนการลาแล้ว', 'เครื่องนี้จะได้รับแจ้งเตือนเมื่อมีการอนุมัติลา (ช่วง 20:00–06:00 จะรวมส่งตอนเช้า)', ''],   // ไม่มีปุ่มลงทะเบียนซ้ำ: ถ้าเครื่องหลุด การ์ดจะเปลี่ยนเป็นปุ่มเปิดแจ้งเตือนเอง,
       denied: ['🔕', 'การแจ้งเตือนถูกปิดอยู่', 'เปิดได้ที่ การตั้งค่า › การแจ้งเตือน › NS+ (หรือการตั้งค่าเว็บไซต์ของเบราว์เซอร์) แล้วกลับมากดอีกครั้ง', '<button id="pb">ลองอีกครั้ง</button>'],
       na: ['ℹ️', 'เครื่องนี้ยังไม่รองรับแจ้งเตือน', 'ลองเปิด NS+ ด้วย Chrome (Android) หรือ Safari บน iOS 16.4 ขึ้นไป', '']
     }[state];
