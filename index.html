@@ -37,7 +37,7 @@
   a.tile:hover { box-shadow: 0 4px 16px rgba(31,58,95,.12); }
   a.tile { position: relative; }
   .tile .nbdg { position: absolute; top: 12px; right: 12px; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: #c53030; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-  .tile .nst { font-size: 12px; color: #7a4f12; background: #fdf3e1; border-radius: 999px; padding: 3px 9px; align-self: flex-start; line-height: 1.4; }
+  .tile .nst { font-size: 12px; color: #1f5b3a; background: #e3f4ea; border-radius: 999px; padding: 3px 9px; align-self: flex-start; line-height: 1.4; }
   .ic { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
   .ic svg { width: 26px; height: 26px; }
   .ic img { width: 34px; height: 34px; object-fit: contain; }
@@ -118,7 +118,7 @@
     { show: true, name: 'NS+ People', desc: 'ลา · OT · เบี้ยเลี้ยง · เวลาเข้างาน', color: '#2a6fc0', bg: '#e6f0fb', img: 'app-people.png', icon: 'leave',
       url: 'people/' },   // หน้าแอปอยู่บน GitHub เดียวกัน (iPhone จำการเข้าระบบได้)
     { show: false, name: 'เช็กอินหน้างาน', desc: 'เช็กอินหน้างาน · อัปเดตงาน · ส่งรายงาน', color: '#0f7a6c', bg: '#e3f4f0', icon: 'pin', url: '' },
-    { show: true, name: 'NS+ เบิกเงิน', desc: 'เบิกเงินกองกลาง · ส่งบิล · คืนเงิน', color: '#a5651a', bg: '#fdf1df', icon: 'cash',
+    { show: true, name: 'NS+ เบิกเงิน', desc: 'เบิกเงินกองกลาง · ส่งบิล · คืนเงิน', color: '#2f855a', bg: '#e3f4ea', img: 'app-cash.png', icon: 'cash',
       url: 'https://script.google.com/macros/s/AKfycbyvtARZ6tC6wrCVWP6Mzbj_UMxWi_coKRaQNo77nX-H-c61MTSWhItpdYCxeXUCdy70/exec' },   // ระบบ DEV (ทดลอง) · ตัวเลขค้างบนการ์ดดึงจาก NSB_API ด้านล่าง
     { show: false, name: 'คะแนนงาน', desc: 'ScoreCard และผลงานของฉัน', color: '#2c5282', bg: '#e6eef9', icon: 'chart', url: '' }
   ];
@@ -169,7 +169,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
   /* ===== เวอร์ชันแอป: เปลี่ยน APP_VER ที่นี่ และใน version.json ให้ตรงกัน ทุกครั้งที่อัปเดต ===== */
-  var APP_VER = '69.12.17.2';
+  var APP_VER = '69.12.17.3';
   document.getElementById('ver').textContent = 'เวอร์ชัน ' + APP_VER;
   // ถ้าเครื่องนี้ยังใช้หน้าเก่า (แคชไว้) จะขึ้นแถบให้กดอัปเดต
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
