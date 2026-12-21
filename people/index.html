@@ -1917,7 +1917,7 @@ async function summaryView(root) {
     (s.hasAttendance ? '<td>' + fmtZ(t.late_count) + '</td><td>' + fmtZ(t.late_min) + '</td><td>' + fmtZ(t.missing) + '</td>' + (s.att && !s.att.legacy ? '<td>' + fmtZ(t.pen_day) + '</td><td>' + fmtZ(t.pen_min) + '</td>' : '') : '') +
     '<td>' + fmtZ(t.pending) + '</td></tr></tfoot></table></div>' +
     '<p class="muted tiny">OT วันหยุด ×' + m.hol + ' รวม “OT วันหยุด” และ “ทำงานวันหยุด”</p>' +
-    (s.hasAttendance && s.att && !s.att.legacy ? '<p class="muted tiny">เวลาเข้างาน = ผลที่อนุมัติแล้วของเดือน' + attYmLabel(s.att.ym) + ' (เดือนก่อนเดือนงวด) · หักวันที่รับเหตุผลและวันไม่นับสายทั้งบริษัทแล้ว · โทษ = สายสะสมทั้งปีครบ ' + s.lateLimit + ' นาที ได้ 1 วันทำงาน นาทีที่เกินนับเป็นโทษทุกนาที (แสดงเฉพาะโทษที่เกิดในเดือนนี้)</p>' : '') +
+    (s.hasAttendance && s.att && !s.att.legacy ? '<p class="muted tiny">เวลาเข้างาน = ผลที่อนุมัติแล้วของเดือน' + attYmLabel(s.att.ym) + ' (เดือนก่อนเดือนงวด · งวด ธ.ค. รวมเดือน ธ.ค. เพื่อตัดจบในปี · งวด ม.ค. จึงไม่มียอดสาย) · หักวันที่รับเหตุผลและวันไม่นับสายทั้งบริษัทแล้ว · โทษ = สายสะสมทั้งปีครบ ' + s.lateLimit + ' นาที ได้ 1 วันทำงาน นาทีที่เกินนับเป็นโทษทุกนาที (แสดงเฉพาะโทษที่เกิดในเดือนนี้)</p>' : '') +
     (!s.hasAttendance ? '<p class="muted tiny">ยังไม่มีผลตรวจเวลาเข้างานเดือน' + (s.att ? attYmLabel(s.att.ym) : '') + ' (ทำได้ที่แท็บ "เวลาเข้างาน")</p>' : '') + '</div>';
   loadPhotos();
 
@@ -2129,13 +2129,17 @@ function empForm(emp) {
 const ATT_CHIP = { 'รอพนักงานตรวจ': 'st-pending', 'รอผู้ตรวจ': 'st-open', 'อนุมัติแล้ว': 'st-approved' };
 function attDT(s) { return s ? fmtDT(String(s).replace(' ', 'T')) : ''; }
 function attYmNow(off) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + (off || 0)); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
-function attYmLabel(ym) { const [y, m] = ym.split('-').map(Number); return MONTHS_TH[m - 1] + ' ' + (y + 543); }
+function attYmLabel(ym) {
+  if (!ym) return 'ไม่มี';
+  const ps = String(ym).split('+'), y = +ps[ps.length - 1].slice(0, 4);   // งวด ธ.ค. = '2026-11+2026-12'
+  return ps.map(p => MONTHS_TH[+p.slice(5, 7) - 1]).join('–') + ' ' + (y + 543);
+}
 const MONTHS_TH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 function attChip(st) { return st ? '<span class="chip ' + (ATT_CHIP[st] || '') + '">' + esc(st) + '</span>' : '<span class="chip">ยังไม่ส่งตรวจ</span>'; }
 function penText(day, min) { return (day || min) ? (day ? day + ' วัน' : '') + (day && min ? ' + ' : '') + (min ? min + ' นาที' : '') : '–'; }
 /** เตือนก่อนส่ง/รับรองงวด เมื่อผลเวลาเข้างานของเดือนที่ใช้ยังไม่อนุมัติครบ */
 function attWarn(s) {
-  if (!s || !s.att || s.att.legacy) return '';
+  if (!s || !s.att || s.att.legacy || !s.att.ym) return '';
   if (!s.hasAttendance) return '⚠️ ยังไม่มีผลตรวจเวลาเข้างานเดือน' + attYmLabel(s.att.ym) + ' ตัวเลขสายจะว่างในงวดนี้ · ';
   if (s.att.notDone) return '⚠️ ผลเวลาเข้างานเดือน' + attYmLabel(s.att.ym) + ' ยังไม่อนุมัติ ' + s.att.notDone + ' คน ถ้ารับรองไปก่อน แล้วมาอนุมัติทีหลัง ตัวเลขสายจะเปลี่ยน และงวดจะขึ้นว่าไม่ตรงกับที่รับรองไว้ · ';
   return '';
