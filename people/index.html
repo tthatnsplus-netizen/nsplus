@@ -334,7 +334,7 @@ const LS = {
 /* เรียกเซิร์ฟเวอร์: กันหน้าค้างเมื่อ Google ตอบช้า/ไม่ตอบ
  * - คำขออ่านข้อมูล: รอไม่เกิน 25 วินาที ถ้าค้างหรือ error ชั่วคราว ลองใหม่อัตโนมัติอีก 2 ครั้ง
  * - คำขอบันทึก: ไม่ลองซ้ำเอง (กันบันทึกซ้ำ) รอไม่เกิน 90 วินาทีแล้วแจ้งให้ตรวจก่อนส่งใหม่ */
-const API_READ = new Set(['getBootstrap', 'adminBoot', 'tryAutoLogin', 'loginStart', 'myData', 'myAtt', 'getPhotos', 'getAttachment',
+const API_READ = new Set(['getBootstrap', 'adminBoot', 'tryAutoLogin', 'loginStart', 'myData', 'myLate', 'myAtt', 'getPhotos', 'getAttachment',
   'adminEntries', 'adminRequests', 'adminDocEntries', 'listPeriods', 'employeeOptions', 'listEmployees', 'getPeriodSummary',
   'getYearSummary', 'getMonthSummary', 'certDashboard', 'certPersonEntries', 'adminAttMonth', 'adminAttDetail', 'toolsInfo', 'adminHealth', 'perfLog', 'lineInfo', 'adminViewAs']);
 const API_TRANSIENT = /server error|NetworkError|HTTP\s*5\d\d|timed? ?out|Failed to fetch|unexpected error|INTERNAL|ไม่ตอบสนอง|^$/i;
@@ -490,18 +490,30 @@ let photoTimer = null;
 function loadPhotos() {
   clearTimeout(photoTimer);
   photoTimer = setTimeout(async () => {
-    const need = [...new Set($$('[data-ph]').map(e => e.dataset.ph).filter(id => id && S.photos[id] === undefined))];
+    if (!S.phLS) { S.phLS = 1; try { Object.assign(S.photos, JSON.parse(LS.get('nsp_ph') || '{}')); } catch (e) {} }
+    // ดึงรูปพนักงานทุกคนที่รู้จักในครั้งเดียว แท็บถัดไปจะไม่ต้องรอโหลดรูปอีก
+    const need = [...new Set($$('[data-ph]').map(e => e.dataset.ph).concat((S.emps || []).map(x => x.photo_id)).filter(id => id && S.photos[id] === undefined))];
     if (!need.length) { paintPhotos(); return; }
     need.forEach(id => { S.photos[id] = ''; });
     try {
       for (let i = 0; i < need.length; i += 20) {
         const got = await call('getPhotos', need.slice(i, i + 20));
-        Object.assign(S.photos, got);
+        Object.assign(S.photos, got); photoKeep(got);
         paintPhotos();
       }
     } catch (e) {}
   }, 30);
 }
+/* เก็บรูปไว้ในเครื่อง: รหัสรูปเปลี่ยนเมื่อเปลี่ยนรูป จึงไม่มีรูปเก่าค้าง */
+function photoKeep(got) {
+  try {
+    const all = JSON.parse(LS.get('nsp_ph') || '{}');
+    Object.keys(got || {}).forEach(k => { if (got[k]) all[k] = got[k]; });
+    const s = JSON.stringify(all);
+    if (s.length < 2500000) LS.set('nsp_ph', s);
+  } catch (e) {}
+}
+
 function paintPhotos() {
   $$('[data-ph]').forEach(el => {
     const u = S.photos[el.dataset.ph];
@@ -824,10 +836,15 @@ async function renderMe() {
   S.home = null;
   if (!pv) S.attP = home && home.att ? Promise.resolve(home.att) : call('myAtt', S.myAttYm || '').catch(e => ({ __err: e }));   // โหลดคู่ขนานกับ myData
   try {
-    const d = pre || (home && home.data) || await call('myData', S.year);
+    const d = pre || (home && home.data) || await call('myData', S.year, true);
     S.my = d;
     paintMe();
   } catch (e) { $('#medata').innerHTML = '<div class="hint err">' + esc(e.message) + '</div>'; }
+}
+
+/* จุดสาย/สแกนไม่ครบบนปฏิทิน: โหลดตามหลังเพื่อให้หน้าแรกขึ้นเร็ว */
+function loadMyLate(d) {
+  d.lateP = call('myLate', S.year).then(l => { d.late = l || []; if (S.my === d && $('#mycal')) paintMe(); }).catch(() => { d.lateP = null; });
 }
 
 function paintMe() {
@@ -852,6 +869,7 @@ function paintMe() {
   const f = S.myFilter;
   const list = d.entries.filter(e => !f || e.type === f);
   const lateRows = d.late || [];
+  if (d.late == null && !d.lateP) loadMyLate(d);
   $('#medata').innerHTML =
     '<div id="attsum"></div>' +
     '<div class="section"><div class="section-h"><h3>สิทธิ์การลา ปี ' + (y + 543) + '</h3>' +
