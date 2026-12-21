@@ -169,7 +169,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
   /* ===== เวอร์ชันแอป: เปลี่ยน APP_VER ที่นี่ และใน version.json ให้ตรงกัน ทุกครั้งที่อัปเดต ===== */
-  var APP_VER = '69.12.21';
+  var APP_VER = '69.12.21.2';
   document.getElementById('ver').textContent = 'เวอร์ชัน ' + APP_VER;
   // ถ้าเครื่องนี้ยังใช้หน้าเก่า (แคชไว้) จะขึ้นแถบให้กดอัปเดต
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
