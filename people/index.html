@@ -1004,7 +1004,7 @@ function dpEnhance(inp) {
     const v = fromDmy(d);
     if (v && inRange(v)) commit(v);
   });
-  t.addEventListener('blur', () => { const v = fromDmy(t.value); if (v && inRange(v)) commit(v); else sync(); });
+  t.addEventListener('blur', () => { if (!t.value.trim() && inp.dataset.k === 'last_date') { commit(''); return; } const v = fromDmy(t.value); if (v && inRange(v)) commit(v); else sync(); });
   const open = () => {
     dpClose();
     const cur = get() || inp.dataset.start || (S.cfg && S.cfg.today) || ymdLocal(new Date());
@@ -2079,7 +2079,7 @@ async function adminEmps() {
     q = (q || '').toLowerCase();
     $('#egrid').innerHTML = list.filter(e => !q || (e.emp_id + e.full_name + e.nickname + e.email).toLowerCase().indexOf(q) >= 0).map(e =>
       '<div class="card empcard" data-e="' + esc(e.emp_id) + '">' + avatar(e.photo_id, e.nickname || e.full_name, 'md') +
-      '<div class="grow"><div class="t" style="font-weight:600">' + esc(e.nickname || '-') + ' <span class="muted small">' + esc(e.emp_id) + '</span>' + (e.status === 'ลาออก' ? ' <span class="chip st-gray">ลาออก</span>' : '') + '</div>' +
+      '<div class="grow"><div class="t" style="font-weight:600">' + esc(e.nickname || '-') + ' <span class="muted small">' + esc(e.emp_id) + '</span>' + ((e.left === undefined ? e.status === 'ลาออก' : e.left) ? ' <span class="chip st-gray">ลาออก</span>' : e.last_date ? ' <span class="chip st-pending">ทำงานถึง ' + esc(e.last_date.split('-').reverse().join('/')) + '</span>' : '') + '</div>' +
       '<div class="small">' + esc(e.full_name) + '</div><div class="tiny muted">' +
       (e.email ? '<i class="ti ti-mail"></i> ' + esc(e.email) : '<span style="color:var(--red)"><i class="ti ti-mail-off"></i> ยังไม่มีอีเมล</span>') +
       (e.scan_id ? ' · <i class="ti ti-fingerprint"></i> ' + esc(e.scan_id) : '') + '</div></div></div>').join('') || '<div class="empty">ไม่พบ</div>';
@@ -2102,7 +2102,8 @@ function empForm(emp) {
     '<div class="grid g2">' + (isNew ? fld('emp_id', 'รหัสพนักงาน (เว้นว่าง = สร้างให้)') : '') + fld('nickname', 'ชื่อเล่น') + '</div>' +
     fld('full_name', 'ชื่อ-สกุล') + fld('email', 'อีเมล Gmail (ใช้เข้าสู่ระบบ)', 'email') +
     '<div class="grid g2">' + fld('position', 'ตำแหน่ง') + fld('dept', 'แผนก') + fld('scan_id', 'รหัสในเครื่องสแกนนิ้ว') + sel('gender', 'เพศ', [['', '-'], ['ช', 'ชาย'], ['ญ', 'หญิง']]) +
-    fld('start_date', 'วันเริ่มงาน', 'date') + sel('status', 'สถานะ', [['ทำงาน', 'ทำงาน'], ['ลาออก', 'ลาออก']]) + '</div>' +
+    fld('start_date', 'วันเริ่มงาน', 'date') + sel('status', 'สถานะ', [['ทำงาน', 'ทำงาน'], ['ลาออก', 'ลาออก']]) + fld('last_date', 'วันทำงานสุดท้าย (ถ้าลาออก)', 'date') + '</div>' +
+    '<div class="tiny muted" style="margin-top:4px">ใส่วันทำงานสุดท้ายล่วงหน้าได้ · พ้นวันนั้นระบบปิดการเข้าใช้และแจ้งเตือนให้เอง ข้อมูลเดิมยังอยู่ในสรุป · ไม่นำรหัสเดิมไปใช้กับคนอื่น</div>' +
     '<div class="section" style="margin-top:16px"><div class="small" style="font-weight:600">สิทธิ์การลาต่อปี (วัน)</div><div class="grid g3">' + fld('sick_quota', 'ลาป่วย', 'number') + fld('vac_quota', 'พักร้อน', 'number') + fld('personal_quota', 'ลากิจ (ได้ค่าจ้าง)', 'number') + '</div></div>' +
     fld('note', 'หมายเหตุ') +
     (!isNew && E.email ? '<div class="row" style="margin-top:10px"><span class="small muted grow">พนักงานลืม PIN หรือกดผิดจนถูกล็อก</span><button class="btn sm" id="epin"><i class="ti ti-lock-open"></i> รีเซ็ต PIN</button></div>' : '') +
@@ -2117,8 +2118,9 @@ function empForm(emp) {
     const p = { _isNew: isNew };
     $$('[data-k]', sh).forEach(i => { p[i.dataset.k] = i.value; });
     if (!isNew) p.emp_id = E.emp_id;
-    await call('saveEmployee', p);
+    const sv = await call('saveEmployee', p);
     toast('บันทึกแล้ว', 'ok');
+    if (sv && sv.after && sv.after.length) toast('มีรายการหลังวันทำงานสุดท้าย ' + sv.after.length + ' รายการ กรุณาตรวจ/ยกเลิก: ' + sv.after.join(', '), 'err', 12000);
     closeModal(sh); S.emps = null; renderAdmin();
   }).catch(() => {});
   loadPhotos();
